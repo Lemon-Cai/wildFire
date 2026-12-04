@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1015">
+  <title>野火态势 | Fireline</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <!-- 共享底图、观测和时钟先加载，再启动独立历史回放。 -->
+  <script src="terrain.js" defer></script>
+  <script src="linfen-geography.js" defer></script>
+  <script src="fire-data.js?v=minute" defer></script>
+  <script src="playback-clock.js?v=exercise" defer></script>
+  <script src="app.js?v=exercise" defer></script>
+  <link rel="stylesheet" href="detail-theme.css">
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="icon-flame" viewBox="0 0 24 24"><path d="M13.4 2.5c.4 4.8-3.9 5-3.2 9.2C8.4 11 8 9.6 8 8.4 5.8 10.2 4 12.9 4 15.7a8 8 0 0 0 16 0c0-4.8-3.4-8.7-6.6-13.2Z"/><path d="M12.5 14c.3 1.6-2.6 2.4-2.6 4.2a2.3 2.3 0 0 0 4.6 0c0-1.7-1.2-3-2-4.2Z"/></symbol>
+    <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="icon-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="icon-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+    <symbol id="icon-expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="icon-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M8 4.9v14.2a.8.8 0 0 0 1.2.7l10.4-7.1a.8.8 0 0 0 0-1.4L9.2 4.2a.8.8 0 0 0-1.2.7Z"/></symbol>
+    <symbol id="icon-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="3"/></symbol>
+    <symbol id="icon-previous" viewBox="0 0 24 24"><path d="M6 5v14m12-14-9 7 9 7V5Z"/></symbol>
+    <symbol id="icon-next" viewBox="0 0 24 24"><path d="M18 5v14M6 5l9 7-9 7V5Z"/></symbol>
+    <symbol id="icon-wind" viewBox="0 0 24 24"><path d="M3 8h12a2.5 2.5 0 1 0-2.5-2.5M2 12h17a2 2 0 1 1-2 2M5 16h6a2.5 2.5 0 1 1-2.5 2.5"/></symbol>
+    <symbol id="icon-area" viewBox="0 0 24 24"><path d="m5 5 14 2-2 12-13-3L5 5Z"/><path d="M5 5h.01M19 7h.01M17 19h.01M4 16h.01" stroke-width="4"/></symbol>
+    <symbol id="icon-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-14a3 3 0 0 1 0 6m4 8v-2a4 4 0 0 0-3-3.9"/></symbol>
+    <symbol id="icon-arrow-up" viewBox="0 0 24 24"><path d="M6 18 18 6M8 6h10v10"/></symbol>
+    <symbol id="icon-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></symbol>
+    <symbol id="icon-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="icon-station" viewBox="0 0 32 32"><path d="M3 24 13 8l5 8 4-6 7 14Z" fill="currentColor" stroke="none"/><path d="M9 24l4-8 4 8Z" fill="#fff8eb" stroke="none"/></symbol>
+  </svg>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Fireline 野火态势">
+      <span class="brand-icon"><svg><use href="#icon-station"/></svg></span>
+      <span class="brand-name">Fireline<span>.</span></span>
+    </a>
+    <div class="header-divider"></div>
+    <span class="header-label">野火监测工作台</span>
+    <nav class="view-nav" aria-label="工作台视图">
+      <a href="index.html">三维工作台</a>
+      <a href="drone.html">无人机巡检</a>
+      <a href="forecast.html">火势预测</a>
+      <a href="response.html">消防行动</a>
+      <a href="intel.html">情报研判</a>
+      <a href="brief.html">应急简报</a>
+    </nav>
+    <div class="header-right">
+      <span class="header-date">2026.12.02 <span>UTC+8</span></span>
+      <span class="demo-tag"><span></span>模拟演练</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="incident-heading" aria-labelledby="incident-title">
+      <div>
+        <div class="breadcrumb"><span>事件监测</span><span class="slash">/</span><span>WF-2026-012</span></div>
+        <div class="title-row"><h1 id="incident-title">临汾西部林区火情</h1><span class="fire-status"><i></i><span id="incident-status">持续蔓延</span></span></div>
+        <p><svg class="icon"><use href="#icon-pin"/></svg>临汾西部林区<span class="meta-divider"></span>首次发现于 <time datetime="2026-12-02T08:00:00+08:00">12月2日 08:00</time></p>
+      </div>
+      <button class="latest-button" id="latest" type="button" aria-pressed="true" title="暂停跟踪最新情报"><span class="live-dot"></span><span id="latest-label">跟踪最新</span></button>
+    </section>
+
+    <div class="dashboard">
+      <div class="visual-column">
+        <!-- 在同一个观察区域呈现回放图层、比例尺与地图操作。 -->
+        <section class="map-panel" aria-label="火势演变地图">
+          <canvas id="map" role="img" aria-label="临汾西部林区模拟火场地图"></canvas>
+          <div class="map-top">
+            <div class="map-title"><i></i><div><h2>火势演变地图</h2><time id="map-time">12月2日 16:00</time></div></div>
+            <div class="layer-group">
+              <button class="map-button layer-button" id="layers-button" aria-expanded="false" aria-controls="layers-menu"><svg class="icon"><use href="#icon-layers"/></svg><span>图层</span><svg class="icon chevron"><use href="#icon-chevron"/></svg></button>
+              <div class="layers-menu" id="layers-menu" hidden>
+                <label><input type="checkbox" data-layer="history" checked>历史边界</label>
+                <label><input type="checkbox" data-layer="zones" checked>关注区域</label>
+                <label><input type="checkbox" data-layer="direction" checked>蔓延方向</label>
+                <label><input type="checkbox" data-layer="roads" checked>道路与地名</label>
+              </div>
+            </div>
+          </div>
+          <div class="map-legend" aria-label="地图图例">
+            <span><i class="legend-current"></i>当前火场</span>
+            <span><i class="legend-history"></i>历史边界</span>
+            <span><i class="legend-zone"></i>关注区域</span>
+            <span class="legend-direction"><svg class="icon"><use href="#icon-arrow-up"/></svg>蔓延方向</span>
+          </div>
+          <div class="map-actions">
+            <div class="compass" aria-label="地图上方为北"><span>N</span><i></i></div>
+            <div class="map-action-group">
+              <button class="map-button" id="zoom-in" title="放大" aria-label="放大"><svg class="icon"><use href="#icon-plus"/></svg></button>
+              <button class="map-button" id="zoom-out" title="缩小" aria-label="缩小"><svg class="icon"><use href="#icon-minus"/></svg></button>
+            </div>
+            <button class="map-button" id="reset-map" title="复位地图" aria-label="复位地图"><svg class="icon"><use href="#icon-locate"/></svg></button>
+            <button class="map-button" id="expand-map" title="展开地图" aria-label="展开地图" aria-pressed="false"><svg class="icon"><use href="#icon-expand"/></svg></button>
+          </div>
+          <div id="scale" class="scale">2 公里</div>
+        </section>
+
+        <!-- 播放、观测时刻、关键事件和新增的面积条均由回放脚本同步。 -->
+        <section class="timeline-panel panel" aria-labelledby="timeline-title">
+          <div class="panel-heading timeline-heading">
+            <div class="heading-group"><svg class="icon"><use href="#icon-clock"/></svg><h2 id="timeline-title">演变时间轴</h2></div>
+            <div class="timeline-controls">
+              <button id="previous" class="icon-button step-button" title="后退一分钟" aria-label="后退一分钟"><svg class="icon"><use href="#icon-previous"/></svg></button>
+              <button id="play" class="play-button" title="播放" aria-label="播放"><svg class="icon"><use id="play-icon" href="#icon-play"/></svg></button>
+              <button id="next" class="icon-button step-button" title="前进一分钟" aria-label="前进一分钟"><svg class="icon"><use href="#icon-next"/></svg></button>
+              <label class="speed"><span class="sr-only">播放速度</span><select id="speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select><svg class="icon"><use href="#icon-chevron"/></svg></label>
+            </div>
+          </div>
+          <div class="scrubber">
+            <span class="graph-label">火场面积变化</span>
+            <div class="timeline-graph" id="timeline-graph" aria-hidden="true"></div>
+            <label class="sr-only" for="timeline">选择火情时间</label>
+            <input type="range" id="timeline" min="0" max="480" value="480" step="any">
+            <div class="ticks" id="ticks"></div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="detail-column" aria-label="事件详情">
+        <section class="panel overview" aria-labelledby="overview-title">
+          <div class="panel-heading"><div class="heading-group"><svg class="icon"><use href="#icon-activity"/></svg><h2 id="overview-title">当前态势</h2></div><time id="overview-time">16:00</time></div>
+          <div class="metric">
+            <span class="metric-icon orange"><svg class="icon"><use href="#icon-area"/></svg></span>
+            <div class="metric-content"><h3>火场面积</h3><div><strong id="area">1,284</strong><small>公顷</small></div></div>
+            <span class="metric-change" id="change">+18.5%</span>
+          </div>
+          <div class="metric">
+            <span class="metric-icon amber"><svg class="icon"><use href="#icon-people"/></svg></span>
+            <div class="metric-content"><h3>受影响区域</h3><div><strong id="zones-count">3</strong><small>处</small></div></div>
+            <span class="metric-side" id="zone-name">北部林区等</span>
+          </div>
+          <div class="metric">
+            <span class="metric-icon blue"><svg class="icon"><use href="#icon-wind"/></svg></span>
+            <div class="metric-content"><h3>主要蔓延方向</h3><div><strong id="direction">东北</strong></div></div>
+            <span class="metric-side direction-side"><svg class="icon"><use href="#icon-arrow-up"/></svg><span id="wind-speed">风速 24 km/h</span></span>
+          </div>
+        </section>
+
+        <section class="panel events" aria-labelledby="events-title">
+          <div class="panel-heading"><div class="heading-group"><svg class="icon"><use href="#icon-clock"/></svg><h2 id="events-title">关键动态</h2></div></div>
+          <ol id="events"></ol>
+        </section>
+      </aside>
+    </div>
+    <footer><span><svg class="icon"><use href="#icon-info"/></svg>临汾实地底图 · 火情和关注区为演练标注</span><span id="footer-time">最新情报 16:00 UTC+8</span></footer>
+  </main>
+</body>
+</html>

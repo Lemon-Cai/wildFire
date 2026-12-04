@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1015">
+  <title>情报研判 | Fireline</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <!-- 底图、热成像和多源数据处理先加载，再由情报脚本绑定当前筛选。 -->
+  <script src="terrain.js" defer></script>
+  <script src="linfen-geography.js" defer></script>
+  <script src="fire-data.js?v=minute" defer></script>
+  <link rel="stylesheet" href="intel.css">
+  <script src="thermal-data.js" defer></script>
+  <script src="intel-data.js" defer></script>
+  <script src="intel.js" defer></script>
+  <link rel="stylesheet" href="detail-theme.css">
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="icon-flame" viewBox="0 0 24 24"><path d="M13.4 2.5c.4 4.8-3.9 5-3.2 9.2C8.4 11 8 9.6 8 8.4 5.8 10.2 4 12.9 4 15.7a8 8 0 0 0 16 0c0-4.8-3.4-8.7-6.6-13.2Z"/><path d="M12.5 14c.3 1.6-2.6 2.4-2.6 4.2a2.3 2.3 0 0 0 4.6 0c0-1.7-1.2-3-2-4.2Z"/></symbol>
+    <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="icon-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5"/></symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="icon-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></symbol>
+    <symbol id="icon-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="icon-satellite" viewBox="0 0 24 24"><path d="m9 13 6-6 3 3-6 6-3-3ZM4 12l4 4-3 3-4-4 3-3Zm8-8 4 4 3-3-4-4-3 3Zm-4 13a6 6 0 0 0 8 1m1-1a6 6 0 0 0 1-8m-3 11 3 2"/></symbol>
+    <symbol id="icon-camera" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="m8 6 2-2h4l2 2"/><circle cx="12" cy="12.5" r="3"/></symbol>
+    <symbol id="icon-thermal" viewBox="0 0 24 24"><path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0ZM12 11v6"/><circle cx="12" cy="18" r="1"/></symbol>
+    <symbol id="icon-weather" viewBox="0 0 24 24"><path d="M3 8h12a2.5 2.5 0 1 0-2.5-2.5M2 12h17a2 2 0 1 1-2 2M5 16h6a2.5 2.5 0 1 1-2.5 2.5"/></symbol>
+    <symbol id="icon-report" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6V3Zm8 0v5h5M9 12h7m-7 4h7"/></symbol>
+    <symbol id="icon-station" viewBox="0 0 32 32"><path d="M3 24 13 8l5 8 4-6 7 14Z" fill="currentColor" stroke="none"/><path d="M9 24l4-8 4 8Z" fill="#fff8eb" stroke="none"/></symbol>
+  </svg>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Fireline 野火态势">
+      <span class="brand-icon"><svg><use href="#icon-station"/></svg></span>
+      <span class="brand-name">Fireline<span>.</span></span>
+    </a>
+    <div class="header-divider"></div>
+    <span class="header-label">野火监测工作台</span>
+    <nav class="view-nav" aria-label="工作台视图">
+      <a href="index.html">三维工作台</a>
+      <a href="drone.html">无人机巡检</a>
+      <a href="forecast.html">火势预测</a>
+      <a href="response.html">消防行动</a>
+      <a href="intel.html" aria-current="page">情报研判</a>
+      <a href="brief.html">应急简报</a>
+    </nav>
+    <div class="header-right">
+      <span class="header-date">2026.12.02 <span>UTC+8</span></span>
+      <span class="demo-tag"><span></span>模拟演练</span>
+    </div>
+  </header>
+
+  <main class="intel-main">
+    <section class="incident-heading" aria-labelledby="intel-title">
+      <div>
+        <div class="breadcrumb"><span>临汾西部林区火情</span><span class="slash">/</span><span>WF-2026-012</span></div>
+        <div class="title-row"><h1 id="intel-title">多源情报研判</h1></div>
+        <p><svg class="icon"><use href="#icon-pin"/></svg>临汾西部林区<span class="meta-divider"></span>12月2日联动演练</p>
+      </div>
+      <button class="latest-button intel-latest" id="intel-latest" type="button"><span class="live-dot"></span><span id="intel-latest-label">查看最新信号</span></button>
+    </section>
+
+    <section class="panel intel-brief" aria-labelledby="intel-brief-title">
+      <div class="brief-body">
+        <div class="heading-group"><svg class="icon"><use href="#icon-report"/></svg><h2 id="intel-brief-title">研判摘要</h2><time id="brief-time"></time></div>
+        <p id="intel-summary" aria-live="polite"></p>
+      </div>
+      <div class="brief-stats">
+        <div><strong id="source-count"></strong><span>可用来源</span></div>
+        <div><strong id="signal-count"></strong><span>原始信号</span></div>
+        <div><strong id="priority-count"></strong><span>优先复核</span></div>
+      </div>
+    </section>
+
+    <div class="intel-grid">
+      <div class="intel-stack">
+        <!-- 情报地图将最近卫星火场和可选热点标记叠放在同一地图视窗。 -->
+        <section class="panel intel-map-panel" aria-labelledby="intel-map-title">
+          <div class="panel-heading">
+            <div class="heading-group"><svg class="icon"><use href="#icon-layers"/></svg><h2 id="intel-map-title">多源情报地图</h2></div>
+            <span class="intel-map-status" id="intel-map-status"></span>
+          </div>
+          <div class="intel-map">
+            <canvas id="fusion-map" role="img" aria-label="临汾西部林区火情多源情报地图"></canvas>
+            <div id="fusion-markers"></div>
+            <div class="fusion-compass compass" aria-label="地图上方为北"><span>N</span><i></i></div>
+            <div class="map-legend intel-legend">
+              <span id="satellite-legend"><i class="legend-current"></i>卫星观测边界</span>
+              <span><i class="legend-alert"></i>优先复核</span>
+              <span><i class="legend-watch"></i>待确认点</span>
+            </div>
+          </div>
+          <fieldset class="source-strip">
+            <legend class="sr-only">纳入研判的信号来源</legend>
+            <div id="source-toggles"></div>
+          </fieldset>
+        </section>
+
+        <section class="panel intel-timeline-panel" aria-labelledby="intel-timeline-title">
+          <div class="panel-heading"><div class="heading-group"><svg class="icon"><use href="#icon-clock"/></svg><h2 id="intel-timeline-title">信号时间线</h2></div><time id="timeline-window"></time></div>
+          <div id="intel-timeline" role="group" aria-label="回看各时刻的研判"></div>
+        </section>
+      </div>
+
+      <aside class="intel-stack" aria-label="热点警报及来源">
+        <section class="panel intel-alerts-panel" aria-labelledby="intel-alerts-title">
+          <div class="panel-heading">
+            <div class="heading-group"><svg class="icon"><use href="#icon-activity"/></svg><h2 id="intel-alerts-title">热点警报</h2></div>
+            <span id="alert-count" class="subtle-count"></span>
+          </div>
+          <div id="intel-alerts"></div>
+        </section>
+        <!-- 显示从热点证据或情报时间轴中选中的原始记录。 -->
+        <section class="panel signal-panel" id="signal-panel" aria-labelledby="signal-title">
+          <div class="panel-heading">
+            <div class="heading-group"><svg class="icon"><use href="#icon-report"/></svg><h2 id="signal-title">原始信号</h2></div>
+            <time id="signal-time"></time>
+          </div>
+          <div id="signal-content"></div>
+        </section>
+      </aside>
+    </div>
+
+    <details class="panel intel-method">
+      <summary>研判规则</summary>
+      <p>按点位和采集时间匹配最近 60 分钟内的信号。热读数以峰值与周边的温差判断异常程度。同一架次的无人机影像和红外读数属于同一平台，合并计数。</p>
+      <p>温差达到 50°C 且至少两个独立平台支持时，标为优先复核。来自现场的反向信号会降低排序并保留在证据中。天气用于补充态势，卫星火场边界用于定位；两者不作为热点佐证。</p>
+    </details>
+    <footer><span><svg class="icon"><use href="#icon-info"/></svg>模拟信号与规则研判，供应急演练</span><span>UTC+8</span></footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1015">
+  <title>无人机巡检 | Fireline</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <!-- 巡检归档先准备地形背景，再由热成像模块和页面脚本填充架次数据。 -->
+  <script src="terrain.js" defer></script>
+  <script src="linfen-geography.js" defer></script>
+  <link rel="stylesheet" href="drone.css">
+  <script src="thermal-data.js" defer></script>
+  <script src="drone.js" defer></script>
+  <link rel="stylesheet" href="detail-theme.css">
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="icon-flame" viewBox="0 0 24 24"><path d="M13.4 2.5c.4 4.8-3.9 5-3.2 9.2C8.4 11 8 9.6 8 8.4 5.8 10.2 4 12.9 4 15.7a8 8 0 0 0 16 0c0-4.8-3.4-8.7-6.6-13.2Z"/><path d="M12.5 14c.3 1.6-2.6 2.4-2.6 4.2a2.3 2.3 0 0 0 4.6 0c0-1.7-1.2-3-2-4.2Z"/></symbol>
+    <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="icon-camera" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M8 6l2-2h4l2 2"/><circle cx="12" cy="12.5" r="3"/></symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="icon-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></symbol>
+    <symbol id="icon-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></symbol>
+    <symbol id="icon-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="icon-station" viewBox="0 0 32 32"><path d="M3 24 13 8l5 8 4-6 7 14Z" fill="currentColor" stroke="none"/><path d="M9 24l4-8 4 8Z" fill="#fff8eb" stroke="none"/></symbol>
+  </svg>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Fireline 野火态势">
+      <span class="brand-icon"><svg><use href="#icon-station"/></svg></span>
+      <span class="brand-name">Fireline<span>.</span></span>
+    </a>
+    <div class="header-divider"></div>
+    <span class="header-label">野火监测工作台</span>
+    <nav class="view-nav" aria-label="工作台视图">
+      <a href="index.html">三维工作台</a>
+      <a href="drone.html" aria-current="page">无人机巡检</a>
+      <a href="forecast.html">火势预测</a>
+      <a href="response.html">消防行动</a>
+      <a href="intel.html">情报研判</a>
+      <a href="brief.html">应急简报</a>
+    </nav>
+    <div class="header-right">
+      <span class="header-date">2026.12.02 <span>UTC+8</span></span>
+      <span class="demo-tag"><span></span>模拟演练</span>
+    </div>
+  </header>
+
+  <main class="drone-main">
+    <section class="incident-heading" aria-labelledby="drone-title">
+      <div>
+        <div class="breadcrumb"><span>临汾西部林区火情</span><span class="slash">/</span><span>WF-2026-012</span></div>
+        <div class="title-row"><h1 id="drone-title">无人机热点巡检</h1></div>
+        <p><svg class="icon"><use href="#icon-pin"/></svg>临汾西部林区<span class="meta-divider"></span>红外巡检任务 FL–07</p>
+      </div>
+      <span class="mission-state"><svg class="icon"><use href="#icon-check"/></svg>4 个架次已归档</span>
+    </section>
+
+    <div class="drone-dashboard">
+      <div class="drone-view">
+        <!-- 画布显示模拟成像，独立覆盖层承载可操作的热点标记。 -->
+        <section class="panel sensor-panel" aria-labelledby="sensor-title">
+          <div class="panel-heading sensor-heading">
+            <div class="heading-group"><svg class="icon"><use href="#icon-camera"/></svg><h2 id="sensor-title">巡检影像</h2></div>
+            <div class="image-mode" role="group" aria-label="影像模式">
+              <button type="button" data-mode="thermal" aria-pressed="true">热成像</button>
+              <button type="button" data-mode="terrain" aria-pressed="false">地形</button>
+            </div>
+          </div>
+          <div class="sensor-image" id="sensor-image">
+            <canvas id="scan-raster" width="640" height="364" role="img" aria-label="无人机红外模拟影像"></canvas>
+            <div class="sensor-grid" aria-hidden="true"></div>
+            <div class="sensor-meta">
+              <strong id="sensor-feed">红外影像</strong><span id="sensor-time">12月2日 16:12</span>
+            </div>
+            <div class="sensor-north" aria-label="地图上方为北">N<i></i></div>
+            <div class="sensor-marks" id="sensor-marks"></div>
+            <div class="thermal-key" id="thermal-key" aria-label="热成像色标，摄氏温度">
+              <span>15°C</span><i></i><span>120°C</span>
+            </div>
+          </div>
+          <div class="sensor-caption"><span><i></i>疑似热点</span><span id="sensor-summary">3 处热异常</span></div>
+        </section>
+
+        <!-- 切换归档架次会同步画面、热点列表和证据详情。 -->
+        <section class="panel flight-panel" aria-labelledby="flight-title">
+          <div class="panel-heading"><div class="heading-group"><svg class="icon"><use href="#icon-clock"/></svg><h2 id="flight-title">巡检架次</h2></div><span class="flight-timezone">12月2日 <span>UTC+8</span></span></div>
+          <div id="flight-timeline" class="flight-timeline" role="group" aria-label="选择巡检架次"></div>
+        </section>
+      </div>
+
+      <aside class="drone-details" aria-label="热点分析">
+        <section class="panel hotspot-panel" aria-labelledby="hotspot-title">
+          <div class="panel-heading">
+            <div class="heading-group"><svg class="icon"><use href="#icon-target"/></svg><h2 id="hotspot-title">疑似热点</h2><span class="hotspot-count" id="hotspot-count"></span></div>
+            <label class="filter-label"><input type="checkbox" id="priority-filter">仅高优先级</label>
+          </div>
+          <div class="hotspot-list" id="hotspot-list"></div>
+          <div class="hotspot-caption">按温差和连续检出排序<span>规则分析</span></div>
+        </section>
+
+        <section class="panel evidence-panel" aria-labelledby="evidence-title">
+          <div class="panel-heading"><div class="heading-group"><svg class="icon"><use href="#icon-activity"/></svg><h2 id="evidence-title">识别依据</h2></div><span id="evidence-id"></span></div>
+          <div class="evidence-content" id="evidence-content">
+            <div class="evidence-name" id="evidence-name"></div>
+            <div class="evidence-grid">
+              <div><span>峰值温度</span><strong id="evidence-peak"></strong></div>
+              <div><span>与周边温差</span><strong id="evidence-contrast"></strong></div>
+              <div><span>连续检出</span><strong id="evidence-repeat"></strong></div>
+            </div>
+            <p id="evidence-reason"></p>
+            <button class="review-button" id="review-button" type="button"><svg class="icon"><use href="#icon-check"/></svg><span></span></button>
+          </div>
+          <p class="empty-evidence" id="empty-evidence" hidden>选择一个疑似热点以查看分析。</p>
+        </section>
+      </aside>
+    </div>
+    <footer><span><svg class="icon"><use href="#icon-info"/></svg>热成像与温度均为模拟。热点需人工复核。</span><span>任务 FL–07</span></footer>
+  </main>
+</body>
+</html>

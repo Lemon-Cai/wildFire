@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1015">
+  <title>火势预测 | Fireline</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <!-- 独立试算复用主工作台的地理数据、观测边界和蔓延模型。 -->
+  <script src="terrain.js" defer></script>
+  <script src="linfen-geography.js?v=landcover" data-land-cover defer></script>
+  <script src="fire-data.js?v=minute" defer></script>
+  <link rel="stylesheet" href="forecast.css?v=landcover">
+  <script src="spread.js?v=landcover" defer></script>
+  <script src="playback-clock.js?v=exercise" defer></script>
+  <script src="forecast.js?v=landcover" defer></script>
+  <link rel="stylesheet" href="detail-theme.css">
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="icon-flame" viewBox="0 0 24 24"><path d="M13.4 2.5c.4 4.8-3.9 5-3.2 9.2C8.4 11 8 9.6 8 8.4 5.8 10.2 4 12.9 4 15.7a8 8 0 0 0 16 0c0-4.8-3.4-8.7-6.6-13.2Z"/><path d="M12.5 14c.3 1.6-2.6 2.4-2.6 4.2a2.3 2.3 0 0 0 4.6 0c0-1.7-1.2-3-2-4.2Z"/></symbol>
+    <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="icon-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="icon-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+    <symbol id="icon-expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="icon-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M8 4.9v14.2a.8.8 0 0 0 1.2.7l10.4-7.1a.8.8 0 0 0 0-1.4L9.2 4.2a.8.8 0 0 0-1.2.7Z"/></symbol>
+    <symbol id="icon-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="3"/></symbol>
+    <symbol id="icon-previous" viewBox="0 0 24 24"><path d="M6 5v14m12-14-9 7 9 7V5Z"/></symbol>
+    <symbol id="icon-next" viewBox="0 0 24 24"><path d="M18 5v14M6 5l9 7-9 7V5Z"/></symbol>
+    <symbol id="icon-wind" viewBox="0 0 24 24"><path d="M3 8h12a2.5 2.5 0 1 0-2.5-2.5M2 12h17a2 2 0 1 1-2 2M5 16h6a2.5 2.5 0 1 1-2.5 2.5"/></symbol>
+    <symbol id="icon-area" viewBox="0 0 24 24"><path d="m5 5 14 2-2 12-13-3L5 5Z"/><path d="M5 5h.01M19 7h.01M17 19h.01M4 16h.01" stroke-width="4"/></symbol>
+    <symbol id="icon-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-14a3 3 0 0 1 0 6m4 8v-2a4 4 0 0 0-3-3.9"/></symbol>
+    <symbol id="icon-arrow-up" viewBox="0 0 24 24"><path d="M6 18 18 6M8 6h10v10"/></symbol>
+    <symbol id="icon-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></symbol>
+    <symbol id="icon-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="icon-station" viewBox="0 0 32 32"><path d="M3 24 13 8l5 8 4-6 7 14Z" fill="currentColor" stroke="none"/><path d="M9 24l4-8 4 8Z" fill="#fff8eb" stroke="none"/></symbol>
+  </svg>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Fireline 野火态势">
+      <span class="brand-icon"><svg><use href="#icon-station"/></svg></span>
+      <span class="brand-name">Fireline<span>.</span></span>
+    </a>
+    <div class="header-divider"></div>
+    <span class="header-label">野火监测工作台</span>
+    <nav class="view-nav" aria-label="工作台视图">
+      <a href="index.html">三维工作台</a>
+      <a href="drone.html">无人机巡检</a>
+      <a href="forecast.html" aria-current="page">火势预测</a>
+      <a href="response.html">消防行动</a>
+      <a href="intel.html">情报研判</a>
+      <a href="brief.html">应急简报</a>
+    </nav>
+    <div class="header-right">
+      <span class="header-date">2026.12.02 <span>UTC+8</span></span>
+      <span class="demo-tag"><span></span>模拟演练</span>
+    </div>
+  </header>
+
+  <main class="forecast-main">
+    <section class="incident-heading" aria-labelledby="forecast-title">
+      <div>
+        <div class="breadcrumb"><span>临汾西部林区火情</span><span class="slash">/</span><span>WF-2026-012</span></div>
+        <div class="title-row"><h1 id="forecast-title">火势蔓延预测</h1></div>
+        <p><svg class="icon"><use href="#icon-pin"/></svg>临汾西部林区<span class="meta-divider"></span><span id="forecast-origin">基于 12月2日 16:00 的模拟火场边界</span></p>
+      </div>
+      <a class="dispatch-link" href="#dispatch">观测调度推演</a>
+    </section>
+
+    <div class="forecast-dashboard">
+      <div class="forecast-visual">
+        <section class="map-panel forecast-map" aria-labelledby="projection-title">
+          <canvas id="projection" role="img" aria-label="模拟火势预测地图"></canvas>
+          <div class="map-top">
+            <div class="map-title"><i></i><div><h2 id="projection-title">预测范围</h2><time id="map-time">18:00</time></div></div>
+            <div class="forecast-north compass" aria-label="地图上方为北"><span>N</span><i></i></div>
+          </div>
+          <div class="map-legend forecast-legend">
+            <span><i class="legend-current"></i>观测火场</span>
+            <span><i class="legend-projection"></i>所选情景</span>
+            <span id="envelope-legend"><i class="legend-envelope"></i>天气变动下的范围</span>
+          </div>
+        </section>
+
+        <!-- 分析时间从 16:00 观测基准起算，并与火场等时线同步。 -->
+        <section class="panel projection-timeline" aria-labelledby="projection-time-title">
+          <div class="panel-heading">
+            <div class="heading-group"><svg class="icon"><use href="#icon-clock"/></svg><h2 id="projection-time-title">预测时间轴</h2></div>
+            <div class="projection-controls">
+              <output id="lead-label" for="lead">+2 小时</output>
+              <button id="projection-play" class="play-button" type="button" aria-label="播放预测"><svg class="icon"><use href="#icon-play"/></svg></button>
+            </div>
+          </div>
+          <div class="projection-scrub">
+            <label class="sr-only" for="lead">预测时长</label>
+            <input id="lead" type="range" min="0" max="360" step="any" value="120">
+            <div id="forecast-ticks" aria-hidden="true"><span>16:00</span><span>17:00</span><span>18:00</span><span>19:00</span><span>20:00</span><span>21:00</span><span>22:00</span></div>
+          </div>
+        </section>
+      </div>
+      <aside class="forecast-side" aria-label="预测参数与结果">
+        <!-- 情景按钮和天气输入用于重新求解，区域影响由模型结果填充。 -->
+        <section class="panel scenario-panel" aria-labelledby="scenario-title">
+          <div class="panel-heading"><div class="heading-group"><svg class="icon"><use href="#icon-wind"/></svg><h2 id="scenario-title">天气情景</h2></div><button id="scenario-reset" class="text-button" type="button">重置</button></div>
+          <div class="scenario-body">
+            <div class="scenario-switch" role="group" aria-label="预设天气">
+              <button data-scenario="baseline" type="button" aria-pressed="true">基准</button>
+              <button data-scenario="dry" type="button" aria-pressed="false">强风干燥</button>
+              <button data-scenario="shift" type="button" aria-pressed="false">风向转变</button>
+            </div>
+            <div class="parameter">
+              <label for="wind-direction">风吹向</label>
+              <select id="wind-direction"><option value="0">北</option><option value="45" selected>东北</option><option value="90">东</option><option value="135">东南</option><option value="180">南</option><option value="225">西南</option><option value="270">西</option><option value="315">西北</option></select>
+            </div>
+            <div class="parameter">
+              <label for="wind-speed">风速</label><output for="wind-speed" id="wind-value"></output>
+              <input type="range" id="wind-speed" min="0" max="50" value="24">
+            </div>
+            <div class="parameter">
+              <label for="humidity">相对湿度</label><output for="humidity" id="humidity-value"></output>
+              <input type="range" id="humidity" min="15" max="80" value="35">
+            </div>
+            <div class="parameter">
+              <label for="air-temp">气温</label><output for="air-temp" id="temp-value"></output>
+              <input type="range" id="air-temp" min="8" max="42" value="24">
+            </div>
+            <label class="envelope-switch"><input id="wind-shift" type="checkbox">起算 90 分钟后风吹向东，26 km/h</label>
+            <p id="active-weather" class="forecast-weather"></p>
+            <label class="envelope-switch"><input id="show-envelope" type="checkbox" checked>显示天气变动下的范围</label>
+          </div>
+        </section>
+        <section class="panel impact-panel" aria-labelledby="impact-title">
+          <div class="panel-heading"><div class="heading-group"><svg class="icon"><use href="#icon-activity"/></svg><h2 id="impact-title">情景影响</h2></div><time id="impact-time"></time></div>
+          <div class="impact-body">
+            <div class="forecast-area"><div><span>预计新增过火面积</span><strong id="projected-area">0 <small>公顷</small></strong></div><span id="area-range"></span></div>
+            <div class="zone-heading"><span>区域</span><span>预计最早触及</span></div>
+            <div id="zone-impact"></div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <section class="panel dispatch-panel" aria-labelledby="observation-title">
+      <div class="panel-heading"><div class="heading-group"><svg class="icon"><use href="#icon-layers"/></svg><h2 id="observation-title">燃料与观测火场</h2></div></div>
+      <div class="dispatch-body">
+        <div class="dispatch-form"><label>燃料输入
+          <select id="fuel-source"><option value="worldcover">ESA WorldCover 2021</option><option value="exercise">演练燃料</option></select>
+        </label></div>
+        <p id="fuel-status" class="dispatch-message"></p>
+        <form id="observation-form" class="dispatch-form">
+          <label>WGS84 火场 GeoJSON<input id="observation-file" type="file" accept=".geojson,.json,application/geo+json,application/json" required></label>
+          <label>观测时间（UTC+8）<input id="observation-time" type="datetime-local" required></label>
+          <button type="submit">导入并重算</button>
+          <button id="observation-reset" type="button" disabled>恢复演练起点</button>
+        </form>
+        <p id="observation-status" class="dispatch-message" role="status"></p>
+      </div>
+    </section>
+
+    <!-- 当前独立试算页的演练分配区域，显示各机组在本页的任务状态。 -->
+    <section class="panel dispatch-panel" id="dispatch" aria-labelledby="dispatch-title">
+      <div class="panel-heading"><div class="heading-group"><svg class="icon"><use href="#icon-locate"/></svg><h2 id="dispatch-title">无人机观测调度</h2></div><span class="dispatch-mode">桌面推演</span></div>
+      <div class="dispatch-body">
+        <form class="dispatch-form" id="dispatch-form">
+          <label>区域<select id="dispatch-area"></select></label>
+          <label>任务<select id="dispatch-task"><option>火线观测</option><option>红外复测</option><option>既有隔离带影像核查</option></select></label>
+          <button type="submit" id="dispatch-add">加入推演任务</button>
+        </form>
+        <p class="dispatch-message" id="dispatch-message" role="status"></p>
+        <div class="fleet" id="fleet"></div>
+      </div>
+    </section>
+
+    <details class="panel model-panel">
+      <summary>预测方法与适用范围</summary>
+      <p>用时间依赖的 Dijkstra 算法求八邻域栅格的最早到达时间。每条边使用高差、两端燃料与沿传播方向的风速分量。WorldCover 地类使用待率定的相对传播速率，水域、建设用地与裸地等按不可燃处理。对角边也受两侧的不可燃格约束。</p>
+      <p>演练从模拟边界起算，两种燃料输入使用同一演练速率倍率。导入观测后，已确认过火范围可随新观测累积，并使用未按演练数据标定的基准速度。再次导入时，页面用当前天气参数回算新增过火区，与新观测比较后再重算。</p>
+      <p>外缘为所选天气及四组扰动情景的并集，面积范围取各情景的最小值和最大值。推演限于地表蔓延，未纳入飞火、林冠火、抑制措施及训练样本拟合的起火概率。</p>
+      <p><a href="https://research.fs.usda.gov/firelab/projects/flammap">参考：美国林务局的最小到达时间方法资料</a></p>
+    </details>
+    <footer><span><svg class="icon"><use href="#icon-info"/></svg>临汾实地地形 · 天气与火场数据为演练配置</span><span>UTC+8</span></footer>
+  </main>
+</body>
+</html>

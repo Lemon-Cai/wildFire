@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e9eeed">
+  <title>Fireline | 临汾西部林区火情工作台</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="console.css?v=manual-scenario">
+  <!-- 依赖脚本按地理数据、模型和播放模块、页面控制器的顺序执行。 -->
+  <script src="terrain.js" defer></script>
+  <script src="linfen-geography.js?v=landcover" data-land-cover defer></script>
+  <script src="fire-data.js?v=minute" defer></script>
+  <script src="thermal-data.js?v=wind-fleet" defer></script>
+  <script src="intel-data.js" defer></script>
+  <script src="spread.js?v=landcover" defer></script>
+  <script src="response-data.js" defer></script>
+  <link rel="stylesheet" href="vendor/cesium/Widgets/widgets.css">
+  <script src="vendor/cesium/Cesium.js" defer></script>
+  <script src="playback-clock.js?v=exercise" defer></script>
+  <script src="operations-replay.js?v=manual-scenario" defer></script>
+  <script src="flight-replay.js?v=manual-scenario" defer></script>
+  <script src="operations-camera.js?v=manual-scenario" defer></script>
+  <script src="workbench.js?v=landcover" defer></script>
+</head>
+<body>
+  <svg class="symbol-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="mark" viewBox="0 0 32 32"><path d="M3 24 13 8l5 8 4-6 7 14Z" fill="currentColor" stroke="none"/><path d="M9 24l4-8 4 8Z" fill="#fff8eb" stroke="none"/></symbol>
+    <symbol id="scene-icon" viewBox="0 0 24 24"><path d="m3 7 6-3 6 3 6-3v13l-6 3-6-3-6 3V7Zm6-3v13m6-10v13"/></symbol>
+    <symbol id="drone-icon" viewBox="0 0 24 24"><circle cx="5" cy="5" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="m7 7 10 10M17 7 7 17"/><rect x="9" y="9" width="6" height="6" rx="2" fill="var(--panel)"/></symbol>
+    <symbol id="forecast-icon" viewBox="0 0 24 24"><path d="M3 18h18M4 14l5-4 4 2 6-7m-4 0h4v4"/><path d="M9 18v-3m4 3v-2m6 2v-5"/></symbol>
+    <symbol id="resource-icon" viewBox="0 0 24 24"><path d="M3 9 12 4l9 5-9 5-9-5Zm0 4 9 5 9-5m-18 4 9 5 9-5"/></symbol>
+    <symbol id="truck-icon" viewBox="0 0 24 24"><path d="M2 17V8h13v9m0-7h4l3 4v3h-2m-4 0H9m-4 0H2m5-9V5h3v3m6 6h6"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></symbol>
+    <symbol id="wind-icon" viewBox="0 0 24 24"><path d="M12 21V4m-6 6 6-6 6 6"/></symbol>
+    <symbol id="intel-icon" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6V3Zm8 0v5h5M9 12h7m-7 4h7"/></symbol>
+    <symbol id="airport-icon" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM8 7v10m8-10v10M8 12h8"/></symbol>
+    <symbol id="payload-icon" viewBox="0 0 24 24"><path d="M4 4v3m16-3v3M2 5h4m12 0h4M4 7l5 4m11-4-5 4m-6-1h6v7H9zm1 10h4"/></symbol>
+    <symbol id="grid-icon" viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></symbol>
+    <symbol id="play-icon" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="pause-icon" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="3"/></symbol>
+    <symbol id="back-icon" viewBox="0 0 24 24"><path d="M6 5v14m12-14-9 7 9 7V5Z"/></symbol>
+    <symbol id="next-icon" viewBox="0 0 24 24"><path d="M18 5v14M6 5l9 7-9 7V5Z"/></symbol>
+    <symbol id="plus-icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="minus-icon" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="target-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+    <symbol id="expand-icon" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5h5v-5"/></symbol>
+    <symbol id="close-icon" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="pin-icon" viewBox="0 0 24 24"><path d="M19 10c0 4-7 10-7 10S5 14 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></symbol>
+  </svg>
+
+  <header class="station-header">
+    <a class="station-brand" href="index.html" aria-label="Fireline 工作台">
+      <span class="station-logo"><svg class="icon"><use href="#mark"/></svg></span>
+      <span><strong>Fireline</strong><small>野火态势工作台</small></span>
+    </a>
+    <nav class="station-nav" aria-label="工作台模式">
+      <button data-mode="fire" aria-pressed="true"><svg class="icon"><use href="#scene-icon"/></svg><span>火势演变</span></button>
+      <button data-mode="drone" aria-pressed="false"><svg class="icon"><use href="#drone-icon"/></svg><span>无人机巡检</span></button>
+      <button data-mode="forecast" aria-pressed="false"><svg class="icon"><use href="#forecast-icon"/></svg><span>蔓延预测</span></button>
+      <button data-mode="response" aria-pressed="false"><svg class="icon"><use href="#resource-icon"/></svg><span>响应资源</span></button>
+      <button data-mode="intel" aria-pressed="false"><svg class="icon"><use href="#intel-icon"/></svg><span>情报研判</span></button>
+    </nav>
+    <a class="brief-entry" href="brief.html"><svg class="icon"><use href="#intel-icon"/></svg><span>应急简报</span></a>
+  </header>
+
+  <main class="station">
+    <div class="incident-bar">
+      <div class="incident-id"><h1>山西临汾</h1><span>WF-2026-012</span></div>
+      <span class="incident-location"><svg class="icon"><use href="#pin-icon"/></svg>山西省 / 临汾市</span>
+      <div class="incident-meta"><time>2026.12.02 <span>UTC+8</span></time><span class="simulation"><i></i>模拟演练</span></div>
+    </div>
+
+    <div class="station-grid">
+      <div class="main-view">
+        <!-- 地图内叠放 Cesium 底图、Three.js 地形与设备、Canvas 航迹和交互标记。 -->
+        <section class="scene" id="scene" aria-label="临汾西部林区地形和火场">
+          <div id="cesium-base" aria-hidden="true"></div>
+          <canvas id="terrain-view" tabindex="0" aria-label="交互式三维演练地形。方向键可调整视角。"></canvas>
+          <canvas id="flat-view" hidden aria-label="二维演练地形"></canvas>
+          <div class="scene-shade" aria-hidden="true"></div>
+          <canvas id="scene-traces" aria-hidden="true"></canvas>
+          <div class="map-labels" id="map-labels"></div>
+
+          <div class="scene-badges">
+            <div class="scene-meta">
+              <div class="scene-heading"><span id="scene-mode">火势演变</span><strong id="scene-time">08:00</strong><small id="geo-status"></small></div>
+              <button type="button" class="scene-utility" id="airport-overview"><svg class="icon"><use href="#airport-icon"/></svg>机场总览</button>
+              <button class="map-wind" id="map-wind" type="button" aria-label="设置模拟风速和风向" aria-expanded="false" aria-controls="wind-controls" hidden>
+                <svg class="icon wind-bearing" aria-hidden="true"><use href="#wind-icon"/></svg>
+                <span><span id="map-wind-source"></span><strong id="map-wind-value"></strong></span>
+                <svg class="icon wind-settings" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h18M3 17h18"/><circle cx="8" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg>
+              </button>
+              <!-- 风速以公里/小时表示，风向选择表示风吹向的方位角。 -->
+              <div class="wind-controls" id="wind-controls" hidden>
+                <div class="wind-control-head"><strong>模拟风场</strong><button id="wind-reset" type="button">恢复情景</button></div>
+                <label for="scene-wind-speed"><span>风速</span><output id="scene-speed-value" for="scene-wind-speed"></output></label>
+                <input id="scene-wind-speed" type="range" min="0" max="60" step="1">
+                <label for="scene-wind-direction"><span>风吹向</span><output id="scene-direction-value" for="scene-wind-direction"></output></label>
+                <input id="scene-wind-direction" type="range" min="0" max="359" step="1" aria-describedby="wind-effective">
+                <div class="wind-directions" aria-hidden="true"><span>北</span><span>东</span><span>南</span><span>西</span><span>北</span></div>
+                <p id="wind-effective"></p>
+              </div>
+            </div>
+            <div class="linfen-views" id="linfen-views" hidden>
+              <button id="linfen-forest" type="button" aria-pressed="true">西部林区</button>
+              <button id="linfen-city" type="button" aria-pressed="false">临汾城区</button>
+              <button id="linfen-region" type="button" aria-pressed="false">临汾全域</button>
+            </div>
+            <button class="north-button" id="orient-north" type="button" aria-label="将地图转向正北" title="朝北"><span>N</span><i id="north-needle"></i></button>
+          </div>
+
+          <div id="camera-window" class="camera-window" hidden>
+            <div class="camera-top"><strong id="camera-name">红外画面</strong><time id="camera-time"></time><button type="button" id="close-camera" aria-label="关闭画面" title="关闭画面"><svg class="icon"><use href="#close-icon"/></svg></button></div>
+            <div class="camera-screen">
+              <canvas id="camera-raster" width="640" height="364" aria-label="模拟无人机影像"></canvas>
+              <div class="camera-crosshair" aria-hidden="true"></div>
+              <div id="camera-telemetry"></div>
+              <div id="camera-reading"></div>
+            </div>
+            <div class="camera-tools">
+              <div class="camera-toggle" role="group" aria-label="无人机成像模式"><button data-camera="terrain" type="button" aria-pressed="false">可见光</button><button data-camera="thermal" type="button" aria-pressed="true">热成像</button><button data-camera="grayscale" type="button" aria-pressed="false">灰阶</button></div>
+              <button id="expand-camera" type="button" aria-pressed="false"><svg class="icon"><use href="#expand-icon"/></svg><span>展开画面</span></button>
+            </div>
+          </div>
+
+          <div class="scene-bottom">
+            <div class="scene-legend" id="scene-legend" aria-label="当前地图图例"></div>
+            <div class="nav-controls">
+              <button class="scene-display" id="open-monitor" type="button" title="打开无人机多画面" aria-label="打开无人机多画面"><svg class="icon"><use href="#grid-icon"/></svg><span>多画面</span></button>
+              <div class="terrain-mode" role="group" aria-label="地图维度"><button id="mode-2d" type="button" aria-pressed="false">2D</button><button id="mode-3d" type="button" aria-pressed="true">3D</button></div>
+              <div class="zoom-controls" role="group" aria-label="地图缩放"><button type="button" id="zoom-out" aria-label="缩小" title="缩小地图"><svg class="icon"><use href="#minus-icon"/></svg></button><button type="button" id="zoom-in" aria-label="放大" title="放大地图"><svg class="icon"><use href="#plus-icon"/></svg></button></div>
+              <button class="reset-view" type="button" id="reset-view" aria-label="复位视角" title="复位视角"><svg class="icon"><use href="#target-icon"/></svg></button>
+            </div>
+          </div>
+          <!-- 地图选点时展示操作步骤与确认入口，位置与侧栏布局独立。 -->
+          <div class="scenario-map-hint" id="scenario-map-tools" hidden>
+            <p id="scenario-map-hint" aria-live="polite"></p>
+            <div class="scenario-actions">
+              <button type="button" class="inspect-action" id="scenario-finish" hidden>完成隔离带</button>
+              <button type="button" class="inspect-action" id="scenario-cancel">取消选点</button>
+            </div>
+          </div>
+          <div class="scene-loader" id="scene-loader">正在构建演练地形…</div>
+        </section>
+
+        <!-- 时间轴的数值为从午夜起算的分钟，允许小数以支持连续火线渲染。 -->
+        <section class="time-dock" aria-labelledby="time-title">
+          <div class="time-controls">
+            <div class="time-heading"><h2 id="time-title">事件时间轴</h2><time id="dock-time">12月2日 08:00</time></div>
+            <div class="player">
+              <button id="time-prev" type="button" aria-label="后退一分钟" title="后退一分钟"><svg class="icon"><use href="#back-icon"/></svg></button>
+              <button id="time-play" class="play-button" type="button" aria-label="播放时间轴" title="播放时间轴"><svg class="icon"><use id="play-glyph" href="#play-icon"/></svg></button>
+              <button id="time-next" type="button" aria-label="前进一分钟" title="前进一分钟"><svg class="icon"><use href="#next-icon"/></svg></button>
+              <label class="speed-select"><span class="sr-only">播放速度</span><select id="time-speed" title="1× 每秒推进 1 个模拟分钟"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="15">15×</option></select></label>
+            </div>
+            <div class="timeline-track">
+              <label class="sr-only" for="station-time">回放时刻</label>
+              <input id="station-time" type="range" min="480" max="1320" value="480" step="any" aria-describedby="time-status">
+              <div class="timeline-labels" aria-hidden="true"><span>08:00</span><span>10:00</span><span>12:00</span><span>14:00</span><span class="baseline-label">16:00</span><span>18:00</span><span>20:00</span><span>22:00</span></div>
+            </div>
+            <button class="snapshot-button" type="button" id="baseline-time">观测基线</button>
+          </div>
+          <p class="time-status" id="time-status"></p>
+
+          <div class="chart-grid" id="chart-grid"></div>
+        </section>
+      </div>
+
+      <aside class="inspector" aria-label="当前模式数据">
+        <div class="inspector-head"><h2 id="inspector-title">事件概况</h2><span id="inspector-status">观测回放</span></div>
+        <!-- 编辑工具固定在侧栏壳层，切换业务视图时由脚本更新状态。 -->
+        <details class="scenario-drawer" open>
+          <summary>演练设置</summary>
+          <div class="scenario-tools">
+            <div class="scenario-actions">
+              <button type="button" class="inspect-action" data-scenario-tool="fire" aria-pressed="false">设定火点</button>
+              <button type="button" class="inspect-action" data-scenario-tool="break" aria-pressed="false">绘制隔离带</button>
+              <button type="button" class="inspect-action" data-scenario-tool="water" aria-pressed="false">标记水域</button>
+            </div>
+            <div class="scenario-actions">
+              <button type="button" class="inspect-action" id="scenario-undo" hidden>撤销最近标注</button>
+              <button type="button" class="inspect-action" id="scenario-reset" hidden>恢复示例</button>
+            </div>
+            <div class="scenario-dispatch">
+              <label for="dispatch-aircraft">大型无人机调度</label>
+              <select class="inspect-select" id="dispatch-aircraft">
+                <option value="FL–13">FL–13 · 大型投放机</option>
+                <option value="FL–14">FL–14 · 大型投放机</option>
+              </select>
+              <p class="inspect-note" id="dispatch-status"></p>
+              <div class="scenario-actions">
+                <button type="button" class="inspect-action" data-scenario-tool="target" aria-pressed="false">选择任务点</button>
+                <button type="button" class="inspect-action" id="dispatch-send" disabled>派出所选无人机</button>
+              </div>
+            </div>
+            <p class="inspect-note" id="scenario-feedback" role="status" hidden></p>
+          </div>
+        </details>
+        <div class="inspector-content" id="inspector-content"></div>
+        <details class="airfield-drawer">
+          <summary>演练机场 <span>8 座</span></summary>
+          <div id="airport-list" class="airport-list"></div>
+        </details>
+        <details class="layer-drawer" id="layer-drawer" open>
+          <summary><svg class="icon"><use href="#resource-icon"/></svg>地图图层</summary>
+          <div id="station-layers"></div>
+        </details>
+      </aside>
+    </div>
+    <footer class="station-footer"><span>影像 EOX Sentinel-2 · 高程 Terrarium · 道路 © OpenStreetMap · 火情为演练数据</span><span id="scene-help">左键旋转 · 右键平移 · 滚轮缩放</span></footer>
+  </main>
+  <!-- 多画面沿用主时间轴，并由当前机队清单生成九宫格或十六宫格。 -->
+  <dialog id="fleet-monitor" class="fleet-monitor" aria-labelledby="fleet-monitor-title">
+    <header class="monitor-head">
+      <div><h2 id="fleet-monitor-title">无人机多画面</h2><p><time id="monitor-time"></time><span id="monitor-count"></span></p></div>
+      <div class="monitor-controls">
+        <button id="monitor-play" type="button" aria-label="播放时间轴"><svg class="icon"><use href="#play-icon"/></svg></button>
+        <button id="monitor-sensor" type="button" aria-pressed="true">热成像</button>
+        <div class="monitor-layout" role="group" aria-label="画面布局">
+          <button type="button" data-grid="9" aria-pressed="true">九宫格</button>
+          <button type="button" data-grid="16" aria-pressed="false">十六宫格</button>
+        </div>
+        <button id="monitor-close" type="button" aria-label="关闭多画面"><svg class="icon"><use href="#close-icon"/></svg></button>
+      </div>
+    </header>
+    <div id="monitor-grid" class="monitor-grid"></div>
+  </dialog>
+</body>
+</html>

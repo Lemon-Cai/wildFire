@@ -1,0 +1,111 @@
+/* 独立页面加载的浅色主题覆盖。把基础页面和各业务页面统一到相同的颜色与边界样式。 */
+:root {
+  color-scheme: light;
+  --background: #e7eceb;
+  --surface: #f7f8f4;
+  --border: #cdd7d3;
+  --text: #263536;
+  --muted: #536764;
+  --subtle: #5d706d;
+  --fire: #ad5030;
+  --amber: #906625;
+  --blue: #386c68;
+  --desk: #e9efea;
+  --selected: #dfebe5;
+  --highlight: #315b58;
+  --warn-bg: #f6e6db;
+  --caution-bg: #f5ebd7;
+}
+/* 从导航、状态标识和面板开始应用共享主题色。 */
+.site-header { background: #f8faf7; border-color: var(--border); }
+.brand-icon { background: var(--highlight); color: #fbddab; border-radius: 7px; }
+.brand-name span { color: var(--highlight); }
+.view-nav a:hover { background: var(--desk); }
+.view-nav a[aria-current="page"] { color: #224c48; background: var(--selected); }
+.header-date,.breadcrumb span:last-child { color: var(--muted); }
+.demo-tag { border-color: #dac39f; background: #f4ecd9; color: #735221; }
+.demo-tag span { background: #ad782d; }
+.panel,.map-panel { border-radius: 7px; }
+.panel-heading,.metric + .metric { border-color: var(--border); }
+.heading-group .icon { color: var(--highlight); }
+.meta-divider { background: #b9cbc3; }
+.fire-status,.latest-button,.metric-change { color: var(--fire); background: var(--warn-bg); border-color: #e0b8a4; }
+.latest-button:hover { background: #f0d7c9; }
+.metric h3,.metric small,.metric-side,.event time,.event span,.tick { color: var(--muted); }
+.metric-icon.orange { background: var(--warn-bg); color: var(--fire); }
+.metric-icon.amber { background: var(--caution-bg); color: var(--amber); }
+.metric-icon.blue { background: var(--desk); color: var(--blue); }
+.event button:hover,.icon-button:hover:not(:disabled) { background: var(--desk); }
+.event button[aria-current="time"] { background: var(--warn-bg); border-color: #e4cebe; }
+.event button[aria-current="time"] time,.tick:hover,.tick[aria-current="time"] { color: var(--fire); }
+.event:not(:last-child)::after { background: var(--border); }
+.play-button { background: var(--highlight); border-color: var(--highlight); color: #fff; }
+.play-button:hover { background: #427571; }
+.icon-button,.speed .icon { color: var(--muted); }
+.speed select { background: var(--desk); border-color: var(--border); }
+.graph-bar { background: #ecdfd6; border-color: #d5bcab; }
+.graph-bar.elapsed { background: #ebcbb6; border-color: #d5a38b; }
+.graph-bar.selected { background: #c77b59; border-color: var(--fire); }
+.map-title,.map-legend,.layers-menu { color: #eff4ec; }
+.response-map .map-title span { color: #d0ddda; }
+
+.mission-state,.image-mode,.flight-step,.evidence-grid > div,.review-button { background: var(--desk); border-color: var(--border); color: var(--text); }
+.mission-state .icon { color: var(--highlight); }
+.image-mode button,.hotspot-temperature,#evidence-reason { color: var(--text); }
+.image-mode button[aria-pressed="true"],.hotspot-row[aria-pressed="true"],.flight-step[aria-pressed="true"] { color: var(--fire); background: var(--warn-bg); border-color: #e0b8a4; }
+.image-mode button:hover:not([aria-pressed="true"]),.flight-step:hover,.hotspot-row:hover,.review-button:hover { background: var(--selected); }
+#evidence-peak,#evidence-id,.flight-step[aria-pressed="true"] .flight-time { color: var(--fire); }
+.hotspot-count { background: var(--desk); color: var(--highlight); }
+.hotspot-row.high { --rank: #9b442f; --rank-bg: #f5e1d7; }
+.hotspot-row.medium { --rank: #876428; --rank-bg: #f3e9d7; }
+.hotspot-row.low { --rank: #4e626b; --rank-bg: #e4ebed; }
+.hotspot-caption span { color: #615774; }
+.review-button[aria-pressed="true"] { background: var(--selected); border-color: #a8c2b8; color: var(--highlight); }
+
+/* 预测页以下覆盖将各个业务面板的强调色接入浅色主题。 */
+.forecast-main { --forecast: #906625; --range: #386c68; }
+.dispatch-link,.scenario-switch button,.parameter select,.dispatch-form select,.fleet-card { background: var(--desk); border-color: var(--border); color: var(--text); }
+.dispatch-link:hover,.scenario-switch button:hover { background: var(--selected); }
+.scenario-switch button[aria-pressed="true"],.dispatch-form button { color: var(--forecast); background: var(--caution-bg); border-color: #d7c19d; }
+.dispatch-form button:hover:not(:disabled) { background: #eee0bf; }
+.projection-controls .play-button { background: var(--forecast); color: white; }
+.projection-controls .play-button:hover { background: #9d7435; }
+
+.response-main { --coordination: #315b58; --attention: #875929; --complete: #386850; }
+.response-metrics strong { color: var(--text); }
+.response-primary { color: white; }
+.response-primary:hover { background: #427571; }
+.response-text:hover { color: #244943; }
+.request-shortage.has-gap,.operation-status.blocked { background: var(--caution-bg); }
+.request-shortage.fulfilled,.operation-status.complete { background: #e1eee4; }
+.operation-status,.operation-status.active,.operations-table th { background: var(--desk); }
+.operations-table tbody tr:hover { background: #ffffff90; }
+.response-filters select,.response-field input:not([type="checkbox"]),.response-field select,#cancel-response-dialog { background: var(--desk); border-color: var(--border); }
+#cancel-response-dialog:hover { background: var(--selected); }
+.response-marker span,.response-marker[data-state="complete"] span { color: #b1e0ca; }
+.response-marker[data-state="gap"] span { color: #ffd095; }
+.response-marker[data-state="pending"] span { color: #c6d1cd; }
+
+.intel-main { --intel-blue: #386c68; --intel-orange: #ad5030; --intel-gold: #866326; }
+.intel-latest:disabled,.source-toggle,.signal-step,.signal-values div { background: var(--desk); color: var(--text); border-color: var(--border); }
+#intel-summary,.alert-diagnosis,.signal-detail { color: var(--text); }
+.source-toggle:has(:checked),.signal-step[aria-pressed="true"],.signal-step:hover { background: var(--selected); }
+.source-toggle .icon { color: #487671; }
+.intel-alert { --alert-bg: #f5ebd7; }
+.intel-alert.priority { --alert-bg: #f5e1d7; }
+.intel-alert.watch { --alert-color: #50646e; --alert-bg: #e4ebed; }
+.intel-alert.selected { background: var(--warn-bg); border-color: #e0bfaf; }
+.evidence-chip { background: var(--surface); color: var(--highlight); border-color: var(--border); }
+.evidence-chip:hover,.evidence-chip[aria-pressed="true"] { background: var(--selected); color: var(--highlight); }
+.fusion-mark { color: #eed09a; border-color: #eed09a; }
+.fusion-mark.priority { color: #ffad83; border-color: #ffad83; }
+
+.brief-main { --brief-blue: #386c68; --brief-amber: #906625; --brief-red: #ad5030; }
+.brief-button,.brief-copy-dialog textarea { color: var(--text); background: var(--desk); border-color: var(--border); }
+.brief-button:hover { background: var(--selected); }
+.brief-button.primary { background: var(--highlight); border-color: var(--highlight); color: white; }
+.brief-button.primary:hover { background: #427571; }
+.map-readings strong,#brief-priorities h3,#brief-priorities p,.brief-area-table td { color: var(--text); }
+#brief-priorities li,.brief-area-table thead th { background: var(--desk); border-color: var(--border); border-left-color: var(--priority-ink); }
+#brief-priorities .heat { background: var(--warn-bg); border-color: #e2c0ae; border-left-color: var(--brief-red); }
+#brief-priorities .outlook { background: var(--caution-bg); border-color: #e5d8ba; border-left-color: var(--brief-amber); }

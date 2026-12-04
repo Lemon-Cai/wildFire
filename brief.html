@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1015">
+  <title>应急交接简报 | Fireline</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <!-- 交接简报依赖观测、情报、预测和本地响应记录。 -->
+  <script src="terrain.js" defer></script>
+  <script src="linfen-geography.js?v=landcover" data-land-cover defer></script>
+  <script src="fire-data.js?v=minute" defer></script>
+  <link rel="stylesheet" href="brief.css">
+  <script src="response-data.js" defer></script>
+  <script src="thermal-data.js" defer></script>
+  <script src="intel-data.js" defer></script>
+  <script src="spread.js?v=landcover" defer></script>
+  <script src="brief.js" defer></script>
+  <link rel="stylesheet" href="detail-theme.css">
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="icon-flame" viewBox="0 0 24 24"><path d="M13.4 2.5c.4 4.8-3.9 5-3.2 9.2C8.4 11 8 9.6 8 8.4 5.8 10.2 4 12.9 4 15.7a8 8 0 0 0 16 0c0-4.8-3.4-8.7-6.6-13.2Z"/><path d="M12.5 14c.3 1.6-2.6 2.4-2.6 4.2a2.3 2.3 0 0 0 4.6 0c0-1.7-1.2-3-2-4.2Z"/></symbol>
+    <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="icon-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5"/></symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="icon-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></symbol>
+    <symbol id="icon-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="icon-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+    <symbol id="icon-station" viewBox="0 0 32 32"><path d="M3 24 13 8l5 8 4-6 7 14Z" fill="currentColor" stroke="none"/><path d="M9 24l4-8 4 8Z" fill="#fff8eb" stroke="none"/></symbol>
+  </svg>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Fireline 野火态势">
+      <span class="brand-icon"><svg><use href="#icon-station"/></svg></span>
+      <span class="brand-name">Fireline<span>.</span></span>
+    </a>
+    <div class="header-divider"></div>
+    <span class="header-label">野火监测工作台</span>
+    <nav class="view-nav" aria-label="工作台视图">
+      <a href="index.html">三维工作台</a>
+      <a href="drone.html">无人机巡检</a>
+      <a href="forecast.html">火势预测</a>
+      <a href="response.html">消防行动</a>
+      <a href="intel.html">情报研判</a>
+      <a href="brief.html" aria-current="page">应急简报</a>
+    </nav>
+    <div class="header-right">
+      <span class="header-date">2026.12.02 <span>UTC+8</span></span>
+      <span class="demo-tag"><span></span>模拟演练</span>
+    </div>
+  </header>
+
+  <main class="brief-main">
+    <section class="incident-heading" aria-labelledby="brief-title">
+      <div>
+        <div class="breadcrumb"><span>应急交接</span><span class="slash">/</span><span>WF-2026-012</span></div>
+        <div class="title-row"><h1 id="brief-title">临汾火情交接简报</h1></div>
+        <p><svg class="icon"><use href="#icon-pin"/></svg>临汾西部林区<span class="meta-divider"></span><span id="brief-as-of"></span></p>
+      </div>
+      <div class="brief-actions">
+        <span id="export-status" role="status"></span>
+        <button class="brief-button" id="copy-brief" type="button"><svg class="icon"><use href="#icon-copy"/></svg>复制简报</button>
+        <button class="brief-button primary" id="download-brief" type="button"><svg class="icon"><use href="#icon-download"/></svg>下载简报</button>
+      </div>
+    </section>
+
+    <div class="handoff-grid">
+      <!-- 地图包含观测和可切换的推演图层，分区标签链接到响应看板。 -->
+      <section class="panel handoff-map-panel" aria-labelledby="handoff-map-title">
+        <div class="panel-heading">
+          <div class="heading-group"><svg class="icon"><use href="#icon-layers"/></svg><h2 id="handoff-map-title">火场与关注区域</h2></div>
+          <label class="brief-overlay"><input type="checkbox" id="brief-overlay" checked>显示 18:00 基准预测</label>
+        </div>
+        <div class="handoff-map">
+          <canvas id="brief-map" role="img" aria-label="临汾西部林区火情观测边界与 18 时基准情景"></canvas>
+          <div id="brief-map-links"></div>
+          <div class="compass handoff-compass" aria-label="地图上方为北"><span>N</span><i></i></div>
+          <div class="map-legend handoff-legend">
+            <span><i class="legend-current"></i>16:00 观测边界</span>
+            <span id="brief-forecast-legend"><i></i>18:00 基准预测</span>
+            <span id="brief-hotspot-legend"><i></i>优先复核热点</span>
+          </div>
+        </div>
+        <div class="map-readings">
+          <div><span>16:00 观测火场</span><strong id="brief-observed"></strong><small>公顷</small></div>
+          <div><span>18:00 基准情景新增</span><strong id="brief-projected"></strong><small>公顷</small></div>
+          <div><span>16:26 风吹向东北</span><strong id="brief-wind"></strong><small>km/h</small></div>
+        </div>
+      </section>
+
+      <aside class="panel handoff-priorities" aria-labelledby="priority-title">
+        <div class="panel-heading">
+          <div class="heading-group"><svg class="icon"><use href="#icon-activity"/></svg><h2 id="priority-title">交接重点</h2></div>
+        </div>
+        <ol id="brief-priorities"></ol>
+      </aside>
+    </div>
+
+    <div class="handoff-grid handoff-detail">
+      <section class="panel handoff-areas" aria-labelledby="brief-areas-title">
+        <div class="panel-heading">
+          <div class="heading-group"><svg class="icon"><use href="#icon-pin"/></svg><h2 id="brief-areas-title">社区与生态关注</h2></div>
+          <span>到达时间取多组天气情景中的最早值</span>
+        </div>
+        <table class="brief-area-table">
+          <thead><tr><th scope="col">区域</th><th scope="col">情景最早触及</th><th scope="col">行动完成</th><th scope="col">待补资源</th></tr></thead>
+          <tbody id="brief-areas"></tbody>
+        </table>
+      </section>
+
+      <aside class="panel handoff-sources" aria-labelledby="brief-sources-title">
+        <div class="panel-heading">
+          <div class="heading-group"><svg class="icon"><use href="#icon-clock"/></svg><h2 id="brief-sources-title">原始工作台</h2></div>
+        </div>
+        <nav id="brief-source-links" aria-label="工作台入口">
+          <a href="index.html"><strong>火势演变</strong><span>16:00 观测基线</span></a>
+          <a href="drone.html"><strong>无人机巡检</strong><span>16:12 红外架次</span></a>
+          <a href="intel.html"><strong>多源情报</strong><span id="brief-intel-time"></span></a>
+          <a href="forecast.html"><strong>火势预测</strong><span>16:00 起算</span></a>
+          <a href="response.html"><strong>消防行动</strong><span id="brief-response-origin"></span></a>
+        </nav>
+      </aside>
+    </div>
+
+    <footer><span><svg class="icon"><use href="#icon-info"/></svg>临汾西部林区火情为模拟事件，简报用于协同演练</span><span>时间均为 UTC+8</span></footer>
+
+    <!-- 浏览器无法直接复制时，在这个容器内提供同一份可选中文本。 -->
+    <dialog class="brief-copy-dialog" id="brief-copy-dialog" aria-labelledby="brief-copy-title">
+      <div class="panel-heading"><h2 id="brief-copy-title">复制交接简报</h2><button class="brief-button" id="close-brief-copy" type="button">关闭</button></div>
+      <div><label for="brief-text">简报文本已选中，可以手动复制。</label><textarea id="brief-text" rows="12" readonly></textarea></div>
+    </dialog>
+  </main>
+</body>
+</html>

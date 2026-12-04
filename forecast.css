@@ -1,0 +1,89 @@
+/* 独立试算布局。地图和天气参数并列，独立的机组分配位于下方。 */
+.forecast-main { --forecast: #ffcb79; --range: #9ad0d3; }
+.forecast-dashboard { display: grid; grid-template-columns: minmax(0, 1fr) 339px; gap: 16px; align-items: start; }
+.forecast-visual, .forecast-side { display: grid; gap: 15px; min-width: 0; }
+.dispatch-link { background: #242522; border: 1px solid #534630; color: #ffcf8d; padding: 9px 13px; border-radius: 7px; white-space: nowrap; }
+.dispatch-link:hover { background: #332d22; }
+.forecast-map { height: clamp(410px, calc(100svh - 420px), 620px); }
+#projection { display: block; width: 100%; height: 100%; }
+.forecast-north { padding: 7px; }
+.forecast-legend .legend-projection { background: #ffc65c55; border: 1px solid #ffd07d; }
+.forecast-legend .legend-envelope { background: #87c6ce39; border: 1px dashed #9ad0d3; }
+.forecast-legend { flex-wrap: wrap; }
+/* 推演播放器与滑杆共享一行操作区，随视窗宽度缩放。 */
+.projection-controls { display: flex; align-items: center; gap: 12px; }
+.projection-controls output { color: var(--forecast); font-variant-numeric: tabular-nums; }
+.projection-controls .play-button { background: var(--forecast); border-color: var(--forecast); }
+.projection-controls .play-button:hover { background: #ffddaa; }
+.projection-scrub { padding: 15px 20px 13px; }
+.projection-scrub > div { display: flex; justify-content: space-between; gap: 4px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 6px; }
+#lead { display: block; appearance: none; width: 100%; height: 19px; background: transparent; cursor: pointer; margin: 0; }
+#lead::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--forecast) var(--lead-progress), #3c434d var(--lead-progress)); }
+#lead::-moz-range-track { height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--forecast) var(--lead-progress), #3c434d var(--lead-progress)); }
+#lead::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5.5px; border: 2px solid #fff0d0; background: var(--forecast); border-radius: 50%; box-shadow: 0 0 0 4px #ffcb7930; }
+#lead::-moz-range-thumb { width: 10px; height: 10px; border: 2px solid #fff0d0; background: var(--forecast); border-radius: 50%; box-shadow: 0 0 0 4px #ffcb7930; }
+
+.scenario-body, .impact-body { padding: 14px 16px; }
+.text-button { background: transparent; border: 0; color: var(--muted); padding: 5px; font-size: 12px; }
+.text-button:hover { color: var(--forecast); }
+.scenario-switch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-bottom: 13px; }
+.scenario-switch button { color: var(--muted); background: #1e242c; border: 1px solid #303945; border-radius: 6px; padding: 8px 2px; white-space: nowrap; font-size: 13px; }
+.scenario-switch button:hover { color: var(--forecast); }
+.scenario-switch button[aria-pressed="true"] { background: #332a21; border-color: #694f31; color: var(--forecast); }
+.parameter { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; padding-block: 6px; color: var(--text); font-size: 13px; }
+.parameter output { color: var(--forecast); font-variant-numeric: tabular-nums; }
+.parameter input[type="range"] { grid-column: 1 / -1; accent-color: var(--forecast); height: 13px; width: 100%; margin: 0; cursor: pointer; }
+.parameter select, .dispatch-form select { background: #1e242c; border: 1px solid #37414d; border-radius: 5px; padding: 3px 9px; }
+.envelope-switch { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--range); margin-top: 10px; cursor: pointer; }
+.envelope-switch input { accent-color: var(--range); margin: 0; }
+.forecast-weather { margin-top: 7px; color: var(--muted); font-size: 12px; }
+.forecast-area { display: flex; gap: 8px; align-items: center; justify-content: space-between; min-height: 56px; }
+.forecast-area > div { display: grid; gap: 3px; }
+.forecast-area span { color: var(--muted); font-size: 12px; }
+.forecast-area strong { color: var(--forecast); font-size: 28px; line-height: 1.12; font-weight: 720; font-variant-numeric: tabular-nums; }
+.forecast-area small { font-weight: 450; font-size: 12px; color: var(--muted); }
+#area-range { text-align: right; line-height: 1.5; white-space: pre; color: var(--range); }
+.zone-heading, #zone-impact > div { display: flex; justify-content: space-between; gap: 8px; }
+.zone-heading { border-bottom: 1px solid var(--border); color: var(--subtle); font-size: 12px; margin-top: 11px; padding-block: 6px; }
+#zone-impact > div { padding-top: 8px; font-size: 12px; color: var(--muted); }
+#zone-impact > div span:last-child { font-variant-numeric: tabular-nums; }
+#zone-impact .zone-reached { color: var(--forecast); }
+
+/* 机组与任务分配面板提供表单布局和已分配状态样式。 */
+.dispatch-panel { margin-top: 16px; scroll-margin-top: 12px; }
+.dispatch-mode { color: var(--range); font-size: 12px; }
+.dispatch-body { padding: 15px 16px; }
+.dispatch-form { display: flex; flex-wrap: wrap; align-items: end; gap: 9px 13px; }
+.dispatch-form label { color: var(--muted); display: grid; gap: 5px; min-width: 140px; font-size: 13px; }
+.dispatch-form select { min-height: 33px; }
+.dispatch-form input { max-width: 100%; color: var(--text); min-height: 33px; }
+.dispatch-form input[type="datetime-local"] { background: #1e242c; border: 1px solid #37414d; border-radius: 5px; padding: 3px 9px; color-scheme: dark; }
+.dispatch-form button { background: #302822; border: 1px solid #6c5136; border-radius: 5px; padding: 7px 11px; color: var(--forecast); }
+.dispatch-form button:hover:not(:disabled) { background: #463525; }
+.dispatch-message { color: var(--range); font-size: 13px; min-height: 23px; padding-block: 5px 0; }
+.fleet { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.fleet-card { padding: 10px 12px; border: 1px solid #303845; border-radius: 6px; background: #1b2128; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 6px; }
+.fleet-card h3 { font-size: 14px; }
+.fleet-card p { font-size: 12px; line-height: 1.5; color: var(--muted); }
+.fleet-card button { padding: 0; background: transparent; border: 0; font-size: 12px; color: var(--range); text-align: right; }
+.fleet-ready { font-size: 12px; color: var(--range); }
+.fleet-assigned { font-size: 12px; color: var(--forecast); }
+.model-panel { margin-top: 15px; padding: 10px 16px; color: var(--muted); font-size: 13px; }
+.model-panel summary { cursor: pointer; color: var(--text); padding: 3px 0; }
+.model-panel p { margin: 7px 0; line-height: 1.65; }
+.model-panel a { color: var(--range); text-decoration: underline; }
+
+@media (max-width: 1010px) {
+  .forecast-dashboard { grid-template-columns: minmax(0, 1fr) 304px; gap: 12px; }
+  .scenario-body, .impact-body { padding-inline: 12px; }
+}
+@media (max-width: 840px) {
+  .forecast-dashboard { grid-template-columns: minmax(0, 1fr); }
+  .forecast-side { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+@media (max-width: 560px) {
+  .forecast-side { grid-template-columns: minmax(0, 1fr); }
+  .forecast-map { height: 340px; }
+  .forecast-legend { display: flex; width: auto; gap: 8px; font-size: 11px; }
+  .fleet { grid-template-columns: minmax(0, 1fr); }
+}

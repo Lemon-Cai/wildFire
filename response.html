@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1015">
+  <title>消防行动 | Fireline</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <!-- 响应页先读取共享底图与看板数据，再挂载地图、筛选和录入表单。 -->
+  <script src="terrain.js" defer></script>
+  <script src="linfen-geography.js" defer></script>
+  <script src="fire-data.js?v=minute" defer></script>
+  <link rel="stylesheet" href="response.css">
+  <script src="response-data.js" defer></script>
+  <script src="response.js" defer></script>
+  <link rel="stylesheet" href="detail-theme.css">
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="icon-flame" viewBox="0 0 24 24"><path d="M13.4 2.5c.4 4.8-3.9 5-3.2 9.2C8.4 11 8 9.6 8 8.4 5.8 10.2 4 12.9 4 15.7a8 8 0 0 0 16 0c0-4.8-3.4-8.7-6.6-13.2Z"/><path d="M12.5 14c.3 1.6-2.6 2.4-2.6 4.2a2.3 2.3 0 0 0 4.6 0c0-1.7-1.2-3-2-4.2Z"/></symbol>
+    <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="icon-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="icon-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-14a3 3 0 0 1 0 6m4 8v-2a4 4 0 0 0-3-3.9"/></symbol>
+    <symbol id="icon-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></symbol>
+    <symbol id="icon-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="icon-station" viewBox="0 0 32 32"><path d="M3 24 13 8l5 8 4-6 7 14Z" fill="currentColor" stroke="none"/><path d="M9 24l4-8 4 8Z" fill="#fff8eb" stroke="none"/></symbol>
+  </svg>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Fireline 野火态势">
+      <span class="brand-icon"><svg><use href="#icon-station"/></svg></span>
+      <span class="brand-name">Fireline<span>.</span></span>
+    </a>
+    <div class="header-divider"></div>
+    <span class="header-label">野火监测工作台</span>
+    <nav class="view-nav" aria-label="工作台视图">
+      <a href="index.html">三维工作台</a>
+      <a href="drone.html">无人机巡检</a>
+      <a href="forecast.html">火势预测</a>
+      <a href="response.html" aria-current="page">消防行动</a>
+      <a href="intel.html">情报研判</a>
+      <a href="brief.html">应急简报</a>
+    </nav>
+    <div class="header-right">
+      <span class="header-date">2026.12.02 <span>UTC+8</span></span>
+      <span class="demo-tag"><span></span>模拟演练</span>
+    </div>
+  </header>
+
+  <main class="response-main">
+    <section class="incident-heading" aria-labelledby="response-title">
+      <div>
+        <div class="breadcrumb"><span>临汾西部林区火情</span><span class="slash">/</span><span>WF-2026-012</span></div>
+        <div class="title-row"><h1 id="response-title">消防行动看板</h1></div>
+        <p><svg class="icon"><use href="#icon-pin"/></svg>临汾西部林区<span class="meta-divider"></span>12月2日联动演练</p>
+      </div>
+      <button class="response-primary" id="add-operation" type="button"><svg class="icon"><use href="#icon-plus"/></svg>记录行动</button>
+    </section>
+
+    <section class="response-metrics panel" aria-label="行动汇总">
+      <div><span>响应分区</span><strong id="sector-count"></strong></div>
+      <div><span>执行队伍</span><strong id="team-count"></strong></div>
+      <div><span>完成行动</span><strong id="done-count"></strong></div>
+      <div class="metric-shortages"><span>待补资源</span><strong id="shortage-count"></strong></div>
+    </section>
+
+    <div class="response-dashboard">
+      <!-- 地图标记和筛选控件使用相同的分区 ID。 -->
+      <section class="map-panel response-map" aria-labelledby="response-map-title">
+        <canvas id="response-map" role="img" aria-label="临汾西部林区火情响应分区示意图"></canvas>
+        <div id="sector-markers"></div>
+        <div class="map-top">
+          <div class="map-title"><i></i><div><h2 id="response-map-title">响应分区地图</h2><span id="response-map-selection">全部分区</span></div></div>
+          <div class="compass" aria-label="地图上方为北"><span>N</span><i></i></div>
+        </div>
+        <div class="map-legend response-map-legend" aria-label="响应分区图例">
+          <span><i class="legend-gap"></i>待补资源</span>
+          <span><i class="legend-active"></i>行动中</span>
+          <span><i class="legend-done"></i>已完成</span>
+          <span><i class="legend-current"></i>观测火场</span>
+        </div>
+      </section>
+
+      <section class="panel request-panel" aria-labelledby="request-title">
+        <div class="panel-heading">
+          <div class="heading-group"><svg class="icon"><use href="#icon-layers"/></svg><h2 id="request-title">资源需求</h2></div>
+          <button id="add-request" class="response-text" type="button">记录需求</button>
+        </div>
+        <div id="request-list"></div>
+      </section>
+    </div>
+
+    <div class="response-dashboard response-records">
+      <section class="panel operations-panel" aria-labelledby="operations-title">
+        <div class="panel-heading operations-heading">
+          <div class="heading-group"><svg class="icon"><use href="#icon-activity"/></svg><h2 id="operations-title">行动进度</h2></div>
+          <div class="response-filters">
+            <label class="sr-only" for="sector-filter">筛选分区</label>
+            <select id="sector-filter"></select>
+            <label class="sr-only" for="status-filter">筛选状态</label>
+            <select id="status-filter"><option value="">全部状态</option><option value="active">进行中</option><option value="blocked">受阻</option><option value="pending">待开始</option><option value="complete">已完成</option></select>
+          </div>
+        </div>
+        <div class="operations-table-wrap">
+          <table class="operations-table">
+            <thead><tr><th scope="col">行动</th><th scope="col">队伍</th><th scope="col">进度</th><th scope="col">状态</th><th scope="col"><span class="sr-only">操作</span></th></tr></thead>
+            <tbody id="operations"></tbody>
+          </table>
+          <p id="operations-empty" hidden>没有符合条件的行动。</p>
+        </div>
+      </section>
+
+      <section class="panel response-log" aria-labelledby="response-log-title">
+        <div class="panel-heading"><div class="heading-group"><svg class="icon"><use href="#icon-clock"/></svg><h2 id="response-log-title">行动动态</h2></div><button class="response-text" type="button" id="toggle-log" aria-expanded="false" aria-controls="action-log">全部记录</button></div>
+        <ol id="action-log"></ol>
+      </section>
+    </div>
+
+    <footer><span><svg class="icon"><use href="#icon-info"/></svg>演练数据，供协同流程演示</span><span id="storage-status">记录保存在当前浏览器</span></footer>
+
+    <!-- 行动和物资需求共用这个表单容器，由响应脚本按操作生成字段。 -->
+    <dialog id="response-dialog" aria-labelledby="response-dialog-title">
+      <form id="response-form">
+        <div class="panel-heading"><h2 id="response-dialog-title"></h2><button id="close-response-dialog" class="response-text" type="button">关闭</button></div>
+        <div class="response-fields" id="response-fields"></div>
+        <div class="dialog-actions"><button id="cancel-response-dialog" type="button">取消</button><button class="response-primary" type="submit">保存记录</button></div>
+      </form>
+    </dialog>
+    <p class="sr-only" id="response-announcement" role="status"></p>
+  </main>
+</body>
+</html>
