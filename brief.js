@@ -2,7 +2,8 @@
 (async () => {
   'use strict';
 
-  await linfenGeography.ready;
+  const [, spreadReady] = await Promise.all([linfenGeography.ready, spreadWasm.load()]);
+  if (!spreadReady) return;
 
   const el = id => document.getElementById(id);
   const { makeTerrain, world } = terrainSource;

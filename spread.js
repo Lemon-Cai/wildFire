@@ -1,4 +1,4 @@
-// 地表火蔓延的数值模型。网格负责求最早到达时间，画布只在读取基线和绘制火线时参与。
+// 地表火蔓延的页面模型。采样与制图保留在 JavaScript，传播图和到达时间由 C++ Wasm 求解。
 const spreadModel = (() => {
   'use strict';
 
@@ -8,10 +8,6 @@ const spreadModel = (() => {
   const columns = world.width / spacing;
   const rows = world.height / spacing;
   const forecastMinutes = 360;
-  const referenceRate = 1.4; // m/min on level ground with no wind and unit fuel coefficient
-  const maxGrade = Math.tan(Math.PI / 3);
-  const windCoefficient = .1783; // inverse m/s
-  const slopeCoefficient = 3.533;
   // WorldCover 地类对应的初始相对传播速率。系数需要用实际火场率定。
   const landCoverFactors = {
     10: .85, 20: 1.05, 30: 1.2, 40: .9, 50: 0, 60: 0,
@@ -26,91 +22,18 @@ const spreadModel = (() => {
     dry: { direction: 45, speed: 39, humidity: 22, temp: 30 },
     shift: { ...baselineWeather, changes: [eastWindShift] },
   };
-  // 按从向东顺时针的顺序固定八邻域索引，天气方向系数和传播边表都使用该索引。
-  const neighbors = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]]
-    .map(([dx, dy]) => ({ dx, dy, distance: Math.hypot(dx, dy) }));
+  // 隔离带的邻域索引与 Wasm 传播图一致，从向东开始按顺时针排列。
+  const neighbors = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
 
-  // 最小堆按火到达网格的时间排序。更新同一网格时可以入堆多次，求解器出堆后再检查是否过期。
-  class TravelQueue {
-    entries = [];
-
-    // 把新候选到达时间向上调整到堆中合适的位置。
-    push(cell, time) {
-      const entry = { cell, time };
-      let index = this.entries.length;
-      this.entries.push(entry);
-      while (index > 0) {
-        const parent = (index - 1) >> 1;
-        if (this.entries[parent].time <= time) break;
-        this.entries[index] = this.entries[parent];
-        index = parent;
-      }
-      this.entries[index] = entry;
-    }
-
-    // 取出最早候选，用最后一个元素补根并向下恢复堆顺序。
-    pop() {
-      const head = this.entries[0];
-      const tail = this.entries.pop();
-      if (!this.entries.length) return head;
-      let index = 0;
-      while (index * 2 + 1 < this.entries.length) {
-        let child = index * 2 + 1;
-        if (child + 1 < this.entries.length && this.entries[child + 1].time < this.entries[child].time) child += 1;
-        if (tail.time <= this.entries[child].time) break;
-        this.entries[index] = this.entries[child];
-        index = child;
-      }
-      this.entries[index] = tail;
-      return head;
-    }
-  }
-
-  function empiricalRate(fuel, grade) {
-    return referenceRate * fuel * Math.exp(slopeCoefficient * Math.sign(grade) * Math.abs(grade) ** 1.2);
-  }
-
-  // 预先构建有向传播图。rateOfSpread 提供各格的无风蔓延速度，单位 m/min。
-  function createLandscape({ width, height, metersPerCell, elevations, fuels, riverBanks, rateOfSpread = empiricalRate }) {
+  // 校验网格后交给 Wasm 构造传播图。可选速率函数用于测试或外部模型输入。
+  function createLandscape({ width, height, metersPerCell, elevations, fuels, riverBanks, rateOfSpread }) {
     const size = width * height;
     if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 ||
-        !Number.isFinite(metersPerCell) || metersPerCell <= 0 ||
+        size * stride > 0x7fffffff || !Number.isFinite(metersPerCell) || metersPerCell <= 0 ||
         elevations.length !== size || fuels.length !== size || (riverBanks && riverBanks.length !== size)) {
       throw new RangeError('Invalid spread grid dimensions or scale');
     }
-    const targets = new Int32Array(size * stride).fill(-1);
-    const edgeTimes = new Float64Array(size * stride);
-    const passable = Uint8Array.from(fuels, (value, i) =>
-      Number.isFinite(value) && value > 0 && Number.isFinite(elevations[i]));
-    const reachableNeighbor = (cell, next) => passable[next] && !(riverBanks && riverBanks[cell] * riverBanks[next] < 0);
-
-    for (let cell = 0; cell < size; cell += 1) {
-      if (!passable[cell]) continue;
-      const col = cell % width;
-      const row = Math.floor(cell / width);
-      for (let direction = 0; direction < stride; direction += 1) {
-        const { dx, dy, distance } = neighbors[direction];
-        const x = col + dx;
-        const y = row + dy;
-        if (x < 0 || x >= width || y < 0 || y >= height) continue;
-        const next = y * width + x;
-        if (!reachableNeighbor(cell, next)) continue;
-        // A diagonal edge may not slip through the corner of an impassable cell.
-        if (dx && dy && (!reachableNeighbor(cell, row * width + x) || !reachableNeighbor(cell, y * width + col))) continue;
-
-        const meters = distance * metersPerCell;
-        const grade = clamp((elevations[next] - elevations[cell]) / meters, -maxGrade, maxGrade);
-        // 按两端的速度各走半格，使较慢一侧主导跨格耗时。
-        const departureRate = rateOfSpread(fuels[cell], grade);
-        const arrivalRate = rateOfSpread(fuels[next], grade);
-        if (!Number.isFinite(departureRate) || !Number.isFinite(arrivalRate) ||
-            departureRate <= 0 || arrivalRate <= 0) continue;
-        const offset = cell * stride + direction;
-        targets[offset] = next;
-        edgeTimes[offset] = meters / 2 * (1 / departureRate + 1 / arrivalRate);
-      }
-    }
-    return { size, targets, edgeTimes };
+    return spreadWasm.buildLandscape({ width, height, metersPerCell, elevations, fuels, riverBanks, rateOfSpread });
   }
 
   // 统一天气单位和值域。方向用地图方位角表示，0° 向北，90° 向东。
@@ -161,73 +84,19 @@ const spreadModel = (() => {
     ] };
   }
 
-  // 将风速换算成米/秒，再投影到传播边方向。湿度和温度为演练中的干燥系数。
-  function windMultipliers(phase) {
-    const azimuth = phase.direction * Math.PI / 180;
-    const east = Math.sin(azimuth);
-    const north = Math.cos(azimuth);
-    const wind = phase.speed / 3.6;
-    // RH and air temperature are demo proxies for drying, not measured fuel moisture.
-    const drying = (35 - phase.humidity) * .018 + clamp(phase.temp - 24, -40, 40) * .018;
-    return neighbors.map(({ dx, dy, distance }) => {
-      const along = wind * (dx * east - dy * north) / distance;
-      return Math.exp(windCoefficient * along + drying);
-    });
-  }
-
-  // 跨越天气变更点时先扣除前一段已完成的传播量，再使用新天气推进余量。
-  function finishEdge(start, work, direction, phases, factors, index) {
-    for (let i = index; i < phases.length; i += 1) {
-      const factor = factors[i][direction];
-      const finish = start + work / factor;
-      const until = phases[i].until;
-      if (finish <= until) return finish;
-      work -= (until - start) * factor;
-      start = until;
-    }
-    return Infinity;
-  }
-
-  // 以火点或观测火场为种子，按最早到达顺序松弛相邻传播边。到达时间单位为推演分钟。
-  function solveArrival(landscape, seeds, phases, rateScale = 1, cutoff = Infinity, edgeClosures) {
+  // 种子可能来自重叠的观测边界。在跨入 Wasm 前校验索引并去重。
+  function solveScenarios(landscape, seeds, phases, rateScale, cutoff, edgeClosures, count) {
     if (!Number.isFinite(rateScale) || rateScale <= 0) throw new RangeError('Invalid spread rate multiplier');
-    const { size, targets, edgeTimes } = landscape;
-    const arrival = new Float64Array(size).fill(Infinity);
-    const queue = new TravelQueue();
-    for (const cell of seeds) {
-      if (!Number.isInteger(cell) || cell < 0 || cell >= size) throw new RangeError('Invalid observed grid cell');
-      arrival[cell] = 0;
+    const unique = [...new Set(seeds)];
+    if (unique.some(cell => !Number.isInteger(cell) || cell < 0 || cell >= landscape.size)) {
+      throw new RangeError('Invalid observed grid cell');
     }
-    // Interior observation cells are included in the arrival map, but only the perimeter can advance.
-    for (const cell of new Set(seeds)) {
-      for (let d = 0; d < stride; d += 1) {
-        const next = targets[cell * stride + d];
-        if (next >= 0 && arrival[next] !== 0) {
-          queue.push(cell, 0);
-          break;
-        }
-      }
-    }
-    const factors = phases.map(windMultipliers);
-    while (queue.entries.length) {
-      const { cell, time } = queue.pop();
-      if (time !== arrival[cell]) continue;
-      const phase = phaseIndex(phases, time);
-      const offset = cell * stride;
-      for (let direction = 0; direction < stride; direction += 1) {
-        const next = targets[offset + direction];
-        if (next < 0 || arrival[next] <= time) continue;
-        // 禁行时间按每条边记录。阻隔生效前已经完成的传播保留在结果中。
-        const work = edgeTimes[offset + direction] / rateScale;
-        const candidate = finishEdge(time, work, direction, phases, factors, phase);
-        if (candidate < arrival[next] && candidate <= cutoff &&
-            (!edgeClosures || candidate < edgeClosures[offset + direction])) {
-          arrival[next] = candidate;
-          queue.push(next, candidate);
-        }
-      }
-    }
-    return arrival;
+    return spreadWasm.solve(landscape, unique, phases, rateScale, cutoff, edgeClosures, count);
+  }
+
+  // 单情景结果用于演练速率标定和独立到达时间查询。
+  function solveArrival(landscape, seeds, phases, rateScale = 1, cutoff = Infinity, edgeClosures) {
+    return solveScenarios(landscape, seeds, phases, rateScale, cutoff, edgeClosures, 1)[0];
   }
 
   const sortedArrivals = new WeakMap();
@@ -254,7 +123,7 @@ const spreadModel = (() => {
   }
 
   // 按选定网格原点采样 DEM 和演练燃料。程序地形的河流规则仅在合成底图模式下启用。
-  function sampleLandscape(metersPerCell, [left, top] = [0, 0], fuelSource = 'worldcover', rateOfSpread = empiricalRate) {
+  function sampleLandscape(metersPerCell, [left, top] = [0, 0], fuelSource = 'worldcover', rateOfSpread) {
     const size = columns * rows;
     const elevations = new Float32Array(size);
     const fuels = new Float32Array(size);
@@ -303,7 +172,7 @@ const spreadModel = (() => {
   }
 
   // 用 16:00 火场确定初始种子、格面积和关注区。临时重置画布变换以免显示缩放改变栅格化范围。
-  function initialize(context, fuelSource = 'worldcover', rateOfSpread = empiricalRate) {
+  function initialize(context, fuelSource = 'worldcover', rateOfSpread) {
     context.save();
     context.resetTransform();
     try {
@@ -315,7 +184,7 @@ const spreadModel = (() => {
       const cellHectares = metersPerCell ** 2 / 10000;
       const landscape = sampleLandscape(metersPerCell, undefined, fuelSource, rateOfSpread);
       // 比较两种燃料输入时使用同一演练速率标定。
-      const calibrationLandscape = landscape.mappedCells || rateOfSpread !== empiricalRate ?
+      const calibrationLandscape = landscape.mappedCells || rateOfSpread !== undefined ?
         sampleLandscape(metersPerCell, undefined, 'exercise') : landscape;
       const calibration = calibrate(calibrationLandscape, context, cellHectares);
       const regionCells = fireData.regions.map(region => cellsInside(fireData.polygon(region.points), context));
@@ -454,7 +323,7 @@ const spreadModel = (() => {
     // 将格子封闭时间转到边上。斜向传播还需两个旁侧格子可通行。
     const edgeClosures = new Float64Array(landscape.targets.length).fill(Infinity);
     for (let cell = 0; cell < width * height; cell += 1) {
-      neighbors.forEach(({ dx, dy }, direction) => {
+      neighbors.forEach(([dx, dy], direction) => {
         const edge = cell * stride + direction;
         const next = landscape.targets[edge];
         if (next < 0) return;
@@ -466,25 +335,12 @@ const spreadModel = (() => {
     return { ...model, edgeClosures };
   }
 
-  // 对主情景和四组扰动天气分别求解。按格取最早值可绘制情景外缘，并估计关注区首次触及时刻。
+  // Wasm 批量计算主情景、四组扰动情景及外缘。页面模型将到达场汇总至各关注区域。
   function project(model, weather, cutoff = forecastMinutes) {
     const phases = compileWeather(weather);
-    const variants = [[0, 0, 0], [-20, -6, 8], [20, -6, 8], [-20, 6, -8], [20, 6, -8]];
-    const arrivals = variants.map(([turn, wind, humidity]) => {
-      const profile = phases.map(phase => ({
-        ...phase,
-        direction: phase.direction + turn,
-        speed: clamp(phase.speed + wind, 0, 100),
-        humidity: clamp(phase.humidity + humidity, 0, 100),
-      }));
-      return solveArrival(model.landscape, model.seeds, profile, model.calibration.rateScale, cutoff, model.edgeClosures);
-    });
-    const earliest = arrivals[0].slice();
-    for (const field of arrivals.slice(1)) {
-      for (let cell = 0; cell < field.length; cell += 1) {
-        if (field[cell] < earliest[cell]) earliest[cell] = field[cell];
-      }
-    }
+    const arrivals = solveScenarios(model.landscape, model.seeds, phases, model.calibration.rateScale,
+      cutoff, model.edgeClosures, 5);
+    const earliest = arrivals.pop();
     const zones = model.regionCells.map(cells => ({
       nominal: cells.reduce((time, cell) => Math.min(time, arrivals[0][cell]), Infinity),
       earliest: cells.reduce((time, cell) => Math.min(time, earliest[cell]), Infinity),

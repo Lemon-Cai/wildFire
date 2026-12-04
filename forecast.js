@@ -2,7 +2,8 @@
 (async () => {
   'use strict';
 
-  const geography = await linfenGeography.ready;
+  const [geography, spreadReady] = await Promise.all([linfenGeography.ready, spreadWasm.load()]);
+  if (!spreadReady) return;
 
   const { world, makeTerrain, riverX } = terrainSource;
   const { regions, polygon, perimeter } = fireData;

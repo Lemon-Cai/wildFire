@@ -15,3 +15,14 @@
 - `linfen-file.js` 由同目录的局部影像、DEM 和道路生成，用于双击页面时的离线二维预览。
 
 三维演示依赖本地 HTTP 服务加载 Cesium 的 Worker 和 Three.js ES 模块。在项目目录运行 `python3 -m http.server 8768 --bind 127.0.0.1`，访问 [临汾三维工作台](http://127.0.0.1:8768/)。渲染使用 2 倍高程，地形剖面和火势模型读取未经夸张的 DEM。底图为实际地理数据，火线与关注区为演练标注。
+
+## 火势求解器构建
+
+工作台、预测和简报页面通过 `spread-wasm.js` 加载 `wasm/spread.wasm`。直接打开 HTML 时，加载由相同二进制生成的 `wasm/spread-file.js`。部署静态页面时一并发布这些运行文件。C++ 源码和构建脚本供开发使用，页面不会请求它们。
+
+修改 `wasm/spread.cpp` 后，在项目根目录用 Node.js 和 WASI SDK 34 重建。[WASI SDK 发布页](https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-34)
+
+```sh
+WASI_SDK_PATH=/path/to/wasi-sdk node scripts/build-spread-wasm.cjs
+node --test tests/*.cjs
+```

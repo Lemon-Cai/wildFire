@@ -1,16 +1,20 @@
 // 在无浏览器环境下验证蔓延求解与时间边界。小网格和固定输入便于从公式核对到达时间。
 const assert = require('node:assert/strict');
+const { webcrypto } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
 const vm = require('node:vm');
 
-// 将共享模块加载到独立上下文，避免测试改动浏览器页面所用对象。
-const modelCode = fs.readFileSync(path.join(__dirname, '..', 'spread.js'), 'utf8');
+// 测试直接使用页面部署的 Wasm 二进制，通过与页面相同的内存绑定调用求解器。
+const read = (name, encoding) => fs.readFileSync(path.join(__dirname, '..', name), encoding);
+const binary = read('wasm/spread.wasm');
+const wasmModule = new WebAssembly.Module(binary);
+const modelCode = read('spread-wasm.js', 'utf8') + '\nspreadWasm.bind(wasmModule);\n' + read('spread.js', 'utf8');
 const { createLandscape, compileWeather, solveArrival, weatherAt, areaAt, project, changeWind, withPerimeter,
   withBarriers, localTime, withObservation, scoreObservation } = vm.runInNewContext(
   modelCode + '\nspreadModel;',
-  { terrainSource: { world: { width: 1200, height: 680 } } },
+  { wasmModule, crypto: webcrypto, terrainSource: { world: { width: 1200, height: 680 } } },
 );
 
 const calm = { direction: 0, speed: 0, humidity: 35, temp: 24 };
@@ -27,6 +31,11 @@ function grid(width, height, options = {}) {
 function near(actual, expected) {
   assert.ok(Math.abs(actual - expected) < 1e-9, `Expected ${expected}; got ${actual}`);
 }
+
+test('the offline preview embeds the deployed Wasm binary byte for byte', () => {
+  const encoded = vm.runInNewContext(read('wasm/spread-file.js', 'utf8') + '\nfirelineSpreadWasmBase64;');
+  assert.deepEqual(Buffer.from(encoded, 'base64'), binary);
+});
 
 test('level ground uses the true orthogonal and diagonal distances', () => {
   const arrival = solveArrival(grid(3, 3), [4], compileWeather(calm));

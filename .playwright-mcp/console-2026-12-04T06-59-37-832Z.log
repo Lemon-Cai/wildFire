@@ -1,0 +1,13 @@
+[     109ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ http://127.0.0.1:8768/intel-data.js:1
+[     115ms] [ERROR] Failed to load resource: net::ERR_SOCKET_NOT_CONNECTED @ http://127.0.0.1:8768/spread-wasm.js?v=1:1
+[     115ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ http://127.0.0.1:8768/spread.js?v=wasm:1
+[     120ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ http://127.0.0.1:8768/response-data.js:1
+[     121ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ http://127.0.0.1:8768/vendor/cesium/Cesium.js:1
+[     122ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ http://127.0.0.1:8768/playback-clock.js?v=exercise:1
+[     123ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ http://127.0.0.1:8768/operations-replay.js?v=manual-scenario:1
+[     170ms] ReferenceError: operationsReplay is not defined
+    at http://127.0.0.1:8768/flight-replay.js?v=manual-scenario:5:48
+    at http://127.0.0.1:8768/flight-replay.js?v=manual-scenario:86:3
+[     494ms] ReferenceError: spreadWasm is not defined
+    at http://127.0.0.1:8768/workbench.js?v=wasm:5:78
+    at http://127.0.0.1:8768/workbench.js?v=wasm:2286:3

@@ -1,0 +1,6 @@
+[     370ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:8768/wasm/spread.wasm?v=1:1
+[     371ms] [ERROR] Unable to initialize the fire spread engine: Error: HTTP 404
+    at bytes (http://127.0.0.1:8768/spread-wasm.js?v=1:33:31)
+    at async http://127.0.0.1:8768/spread-wasm.js?v=1:54:40
+    at async Promise.all (index 1)
+    at async http://127.0.0.1:8768/forecast.js?v=wasm:5:36 @ http://127.0.0.1:8768/spread-wasm.js?v=1:57
